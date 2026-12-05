@@ -6,6 +6,7 @@
  * TL;DR - This is where all the tRPC server stuff is created and plugged in. The pieces you will
  * need to use are documented accordingly near the end.
  */
+import { isIP } from "node:net";
 import { TRPCError, initTRPC } from "@trpc/server";
 import { type CreateNextContextOptions } from "@trpc/server/adapters/next";
 import superjson from "superjson";
@@ -37,6 +38,15 @@ const createInnerTRPCContext = (_opts: CreateContextOptions) => {
   };
 };
 
+function normalizeIp(value?: string | string[]) {
+  if (typeof value !== "string") return null;
+  const ip = value.trim().toLowerCase().replace(/^::ffff:/, "");
+  if (ip === "::1") return "127.0.0.1";
+  const version = ip.includes("%") ? 0 : isIP(ip);
+  if (version === 6) return new URL(`http://[${ip}]/`).hostname.slice(1, -1);
+  return version === 4 ? ip : null;
+}
+
 /**
  * This is the actual context you will use in your router. It will be used to process every request
  * that goes through your tRPC endpoint.
@@ -47,39 +57,13 @@ export const createTRPCContext = (opts: CreateNextContextOptions) => {
   const zapierAccessToken = opts.req.headers[`${process.env.ZAPIER_ACCESS_TOKEN_HEADER}`] as string;
   const isAuthorizedWithZapier = (zapierAccessToken === process.env.ZAPIER_ACCESS_TOKEN);
   
-  // Get client IP from various headers (supporting proxies/load balancers)
-  // Priority: Cloudflare > Vercel > x-forwarded-for > x-real-ip > socket
-  const cfConnectingIp = opts.req.headers["cf-connecting-ip"]; // Cloudflare's real client IP
-  const vercelForwarded = opts.req.headers["x-vercel-forwarded-for"];
-  const forwarded = opts.req.headers["x-forwarded-for"];
-  const realIp = opts.req.headers["x-real-ip"];
-  
-  let clientIp = typeof cfConnectingIp === "string"
-    ? cfConnectingIp
-    : typeof vercelForwarded === "string"
-    ? vercelForwarded.split(",")[0]?.trim() ?? ""
-    : typeof forwarded === "string" 
-    ? forwarded.split(",")[0]?.trim() ?? ""
-    : typeof realIp === "string"
-    ? realIp
-    : opts.req.socket.remoteAddress ?? "";
-  
-  // Normalize IPv6 localhost to IPv4
-  if (clientIp === "::1" || clientIp === "::ffff:127.0.0.1") {
-    clientIp = "127.0.0.1";
-  }
-  // Strip IPv6 prefix if present (e.g., "::ffff:192.168.1.1" -> "192.168.1.1")
-  if (clientIp.startsWith("::ffff:")) {
-    clientIp = clientIp.substring(7);
-  }
-  
-  // Check if IP is in allowed list
-  const allowedIps = process.env.ALLOWED_IPS?.split(",").map(ip => ip.trim()) ?? [];
-  const isAllowedIp = allowedIps.includes(clientIp) || allowedIps.length === 0;
-  
-  // Debug logging - remove after confirming it works
-  console.log("Client IP:", clientIp, "Allowed:", isAllowedIp);
-  
+  // Vercel supplies the client IP. Outside Vercel use the direct connection.
+  const clientIp = normalizeIp(process.env.VERCEL === "1"
+    ? opts.req.headers["x-vercel-forwarded-for"]
+    : opts.req.socket.remoteAddress);
+  const allowedIps = process.env.ALLOWED_IPS?.split(",").map(normalizeIp) ?? [];
+  const isAllowedIp = clientIp !== null && allowedIps.includes(clientIp);
+
   const revalidateCatalog = (path: string) => opts.res.revalidate(path);
   return { ...createInnerTRPCContext({}), isAuthorizedWithZapier, clientIp, isAllowedIp, revalidateCatalog };
 };

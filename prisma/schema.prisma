@@ -115,3 +115,14 @@ model music_album_catalog_genre {
 
   @@id([artist_key, album_name_key])
 }
+
+model music_album_genre_override {
+  account        String
+  artist_key     String
+  album_name_key String
+  primary_genre  String?
+  extra_genres   String[]
+  updated_at     DateTime @updatedAt
+
+  @@id([account, artist_key, album_name_key])
+}

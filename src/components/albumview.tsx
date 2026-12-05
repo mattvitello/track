@@ -11,6 +11,7 @@ const estimatedTime = (milliseconds: number | null) => {
 };
 
 export const AlbumView = (props: Album & {
+  onEditGenres?: () => void;
   listening?: { milliseconds: number | null; matchedPlays: number };
 }) => {
   const album = props;
@@ -21,7 +22,11 @@ export const AlbumView = (props: Album & {
       : "/empty-poster.png";
 
   return (
-    <div key={album.url} className="relative col-span-4 sm:col-span-3">
+    <div key={album.url} className="group relative col-span-4 sm:col-span-3"
+      onContextMenu={props.onEditGenres && ((event) => {
+        event.preventDefault();
+        props.onEditGenres?.();
+      })}>
       <Link href={album.url} rel="noopener noreferrer" target="_blank">
         <Image
           src={albumCoverUrl}
@@ -39,6 +44,13 @@ export const AlbumView = (props: Album & {
           height={200}
         />
       </Link>
+      {props.onEditGenres && (
+        <button type="button" aria-label={`Edit genres for ${album.name}`} title="Edit genres"
+          className="absolute right-1 top-1 rounded-full bg-white/90 px-2 py-0.5 text-sm leading-5 text-neutral-800 shadow-sm [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus:opacity-100"
+          onClick={props.onEditGenres}>
+          <span aria-hidden="true">⋯</span>
+        </button>
+      )}
       <div>
         <p className="opacity-88 line-clamp-1 pt-1 text-xs leading-4 text-black">
           {album.name}

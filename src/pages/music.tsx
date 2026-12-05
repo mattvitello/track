@@ -3,6 +3,7 @@ import { getCatalogYears, type CatalogPageProps } from "~/utils/catalog";
 import { useState, type ReactElement } from "react";
 import { PageLayout } from "~/components/layout";
 import { LoadingPage } from "~/components/loading";
+import { AlbumGenreEditor } from "~/components/album-genre-editor";
 import { AlbumView } from "~/components/albumview";
 import { ErrorView } from "~/components/errorview";
 import { api } from "~/utils/api";
@@ -48,6 +49,9 @@ const MusicPage = ({ initialYear }: CatalogPageProps) => {
   const [selectedYear, setSelectedYear] = useState<Period>(initialYear);
   const [order, setOrder] = useState<Order>("plays");
   const [genre, setGenre] = useState<MusicGenre>();
+  const [editedAlbum, setEditedAlbum] = useState<{ artist: string; name: string }>();
+  const [genreRevision, setGenreRevision] = useState<string>();
+  const { data: permission } = api.cooking.isAllowed.useQuery(undefined, { retry: false });
   const all = selectedYear === "All";
   const useHistory = order === "time" || genre !== undefined;
 
@@ -60,7 +64,7 @@ const MusicPage = ({ initialYear }: CatalogPageProps) => {
     { enabled: all && !useHistory },
   );
   const history = api.music.getAlbumRanking.useQuery(
-    { year: all ? undefined : selectedYear, order, genre },
+    { year: all ? undefined : selectedYear, order, genre, genreRevision: genre ? genreRevision : undefined },
     { enabled: useHistory },
   );
 
@@ -110,8 +114,18 @@ const MusicPage = ({ initialYear }: CatalogPageProps) => {
         <p className="py-12 text-sm text-neutral-600" role="status">No albums match this selection.</p>
       ) : (
         <div className="container:none grid grid-cols-12 gap-y-12 gap-x-4 pt-9 pb-12">
-          {albums.map(album => <AlbumView {...album} key={album.url} />)}
+          {albums.map(album => (
+            <AlbumView {...album} key={album.url}
+              onEditGenres={permission?.isAllowed ? () => setEditedAlbum({ artist: album.artist, name: album.name }) : undefined}
+            />
+          ))}
         </div>
+      )}
+      {editedAlbum && (
+        <AlbumGenreEditor album={editedAlbum} onClose={() => setEditedAlbum(undefined)} onSaved={() => {
+          setGenreRevision(crypto.randomUUID());
+          setEditedAlbum(undefined);
+        }} />
       )}
     </PageLayout>
   );

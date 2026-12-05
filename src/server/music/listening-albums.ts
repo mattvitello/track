@@ -3,7 +3,7 @@ import { cachedQuery } from "../query-cache";
 import { getStoredAlbumChart } from "./charts";
 import { accountName } from "./history";
 import { coreGenreTags } from "./core-genres";
-import { albumGenre, albumIdentity, matchesAlbumGenre } from "./album-genres";
+import { automaticAlbumGenres, albumIdentity, type AlbumGenres } from "./album-genres";
 import type { MusicGenre } from "../../utils/music-genres";
 
 const LIMIT = 24;
@@ -24,12 +24,17 @@ function lastFmAlbumUrl(artist: string, name: string) {
   return `https://www.last.fm/music/${segment(artist)}/${segment(name)}`;
 }
 
-async function loadListeningAlbums(db: PrismaClient, year?: number) {
+async function loadListeningAlbums(db: PrismaClient, year?: number, album?: { artist: string; name: string }) {
   const account = accountName();
   const range = year === undefined ? Prisma.empty : Prisma.sql`
     AND played_at >= ${new Date(Date.UTC(year, 0, 1))}
     AND played_at < ${new Date(Date.UTC(year + 1, 0, 1))}
   `;
+
+  const identity = album ? Prisma.sql`
+    AND lower(btrim(artist)) = ${album.artist.trim().toLowerCase()}
+    AND lower(btrim(album)) = ${album.name.trim().toLowerCase()}
+  ` : Prisma.empty;
 
   // Group each recording/album pair before joining its metadata. Treat each
   // tagged album edition or recording as one vote, regardless of play count.
@@ -43,7 +48,7 @@ async function loadListeningAlbums(db: PrismaClient, year?: number) {
              min(artist) AS artist, min(album) AS name, recording_key, album_key,
              count(*)::int AS plays
       FROM music_play_metadata_keys
-      WHERE account = ${account} AND album_key IS NOT NULL ${range}
+      WHERE account = ${account} AND album_key IS NOT NULL ${range} ${identity}
       GROUP BY lower(btrim(artist)), lower(btrim(album)), recording_key, album_key
     ),
     enriched AS (
@@ -95,13 +100,38 @@ async function loadListeningAlbums(db: PrismaClient, year?: number) {
   return rows;
 }
 
+export async function getAlbumGenres(db: PrismaClient, album: { artist: string; name: string }) {
+  const [row] = await loadListeningAlbums(db, undefined, album);
+  const manual = await db.music_album_genre_override.findUnique({
+    where: { account_artist_key_album_name_key: albumGenreKey(album) },
+  });
+  return {
+    genres: manual ? readOverride(manual) : automaticAlbumGenres(album.artist, album.name, row?.genre ?? null, row?.appleGenre),
+    overridden: manual !== null,
+  };
+}
+
+export function albumGenreKey({ artist, name }: { artist: string; name: string }) {
+  return { account: accountName(), artist_key: artist.trim().toLowerCase(), album_name_key: name.trim().toLowerCase() };
+}
+
+function readOverride(row: { primary_genre: string | null; extra_genres: string[] }): AlbumGenres {
+  return { primary: row.primary_genre as MusicGenre | null, additional: row.extra_genres as MusicGenre[] };
+}
+
 export function selectListeningAlbums(
   rows: ListeningAlbum[],
   order: "plays" | "time",
   genre?: MusicGenre,
+  overrides?: ReadonlyMap<string, AlbumGenres>,
 ) {
   return rows
-    .filter(row => !genre || matchesAlbumGenre(albumGenre(row.artist, row.name, row.genre, row.appleGenre), genre))
+    .filter(row => {
+      if (!genre) return true;
+      const genres = overrides?.get(albumIdentity(row.artist, row.name))
+        ?? automaticAlbumGenres(row.artist, row.name, row.genre, row.appleGenre);
+      return genres.primary === genre || genres.additional.includes(genre);
+    })
     .sort((a, b) =>
       (order === "time" ? (b.listeningMs ?? -1) - (a.listeningMs ?? -1) : 0) ||
       b.plays - a.plays || a.artist.localeCompare(b.artist) || a.name.localeCompare(b.name))
@@ -112,12 +142,14 @@ export async function getListeningAlbumRanking(
   db: PrismaClient,
   { year, order, genre }: { year?: number; order: "plays" | "time"; genre?: MusicGenre },
 ) {
-  const [rows, chart] = await Promise.all([
+  const [rows, chart, manual] = await Promise.all([
     cachedQuery(`music:listening-catalog:${year ?? "all"}`, () => loadListeningAlbums(db, year), CACHE_MS),
     getStoredAlbumChart(db, 100, year),
+    genre ? db.music_album_genre_override.findMany({ where: { account: accountName() } }) : [],
   ]);
   const chartByName = new Map(chart?.map(album => [albumIdentity(album.artist, album.name), album]));
-  return selectListeningAlbums(rows, order, genre).map(album => {
+  const overrides = new Map(manual.map(row => [albumIdentity(row.artist_key, row.album_name_key), readOverride(row)]));
+  return selectListeningAlbums(rows, order, genre, overrides).map(album => {
     const canonical = chartByName.get(albumIdentity(album.artist, album.name));
     return {
       artist: canonical?.artist ?? album.artist,

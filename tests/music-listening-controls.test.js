@@ -86,3 +86,20 @@ test('Apple matches the artist and title and leaves conflicting genres ambiguous
   assert.equal(matchAppleAlbum({ results: [exact, { ...exact, primaryGenreName: 'Electronic' }] }, 'Radiohead', 'Kid A').status, 'ambiguous');
   assert.throws(() => matchAppleAlbum({ error: 'unavailable' }, 'Radiohead', 'Kid A'));
 });
+
+test('manual album genres replace automatic primary and subgenre tags', () => {
+  const { albumIdentity } = require('../src/server/music/album-genres.ts');
+  const row = album('Album', 12, 100, 'shoegaze');
+  const key = albumIdentity(row.artist, row.name);
+  const manual = new Map([[key, { primary: 'folk', additional: ['pop'] }]]);
+  assert.equal(selectListeningAlbums([row], 'plays', 'folk', manual).length, 1);
+  assert.equal(selectListeningAlbums([row], 'plays', 'pop', manual).length, 1);
+  assert.equal(selectListeningAlbums([row], 'plays', 'shoegaze', manual).length, 0);
+  assert.equal(selectListeningAlbums([row], 'plays', 'rock', manual).length, 0);
+  manual.set(key, { primary: 'rock', additional: ['shoegaze'] });
+  assert.equal(selectListeningAlbums([row], 'plays', 'shoegaze', manual).length, 1);
+  manual.set(key, { primary: null, additional: [] });
+  assert.equal(selectListeningAlbums([row], 'plays', 'shoegaze', manual).length, 0);
+  manual.delete(key);
+  assert.equal(selectListeningAlbums([row], 'plays', 'shoegaze', manual).length, 1);
+});

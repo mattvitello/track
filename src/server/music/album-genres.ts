@@ -97,6 +97,13 @@ export function albumGenre(
   return primary ?? inferred;
 }
 
-export function matchesAlbumGenre(primary: MusicGenre | null, filter: MusicGenre) {
-  return primary === filter || (primary === "shoegaze" && filter === "rock");
+export type AlbumGenres = { primary: MusicGenre | null; additional: MusicGenre[] };
+
+export function automaticAlbumGenres(
+  artist: string, name: string, inferred: MusicGenre | null, appleGenre?: string | null,
+): AlbumGenres {
+  const genre = albumGenre(artist, name, inferred, appleGenre);
+  return genre === "shoegaze"
+    ? { primary: "rock", additional: ["shoegaze"] }
+    : { primary: genre, additional: [] };
 }
