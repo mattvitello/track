@@ -3,16 +3,26 @@ import { type MovieGenre, movieGenres } from "../../utils/movie-genres";
 // Letterboxd lists genres alphabetically. Prefer more specific styles to broad
 // tags such as Drama. An explicit edit can replace this inference.
 const preferredGenres: readonly MovieGenre[] = [
-  "documentary", "animation", "western", "horror", "science fiction", "fantasy",
-  "war", "music", "action", "thriller", "mystery", "crime", "adventure",
-  "romance", "comedy", "history", "drama",
+  "documentary", "animation", "horror", "science fiction", "fantasy", "action",
+  "thriller", "mystery", "romance", "comedy", "drama",
 ];
+
+const broaderGenres: ReadonlyMap<string, MovieGenre> = new Map([
+  ["war", "drama"], ["western", "action"], ["music", "drama"],
+  ["history", "drama"], ["crime", "thriller"], ["adventure", "action"],
+]);
+
+export function primaryMovieGenre(genres: readonly string[]) {
+  return preferredGenres.find(genre => genres.includes(genre))
+    ?? genres.map(genre => broaderGenres.get(genre)).find(genre => genre !== undefined)
+    ?? null;
+}
 
 export function parseLetterboxdGenres(html: string) {
   const seen = new Set(Array.from(html.matchAll(/href=["']\/films\/genre\/([a-z-]+)\/["']/g),
-    match => match[1]?.replace(/-/g, " ")));
-  const genres = movieGenres.filter(genre => seen.has(genre));
-  return { genres, primary: preferredGenres.find(genre => genres.includes(genre)) ?? null };
+    match => match[1]?.replace(/-/g, " ") ?? ""));
+  const genres = [...movieGenres, ...broaderGenres.keys()].filter(genre => seen.has(genre)).sort();
+  return { genres, primary: primaryMovieGenre(genres) };
 }
 
 export async function fetchLetterboxdGenres(url: string) {

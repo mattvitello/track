@@ -15,6 +15,14 @@ test('Letterboxd genres produce one core classification independent of link orde
   });
   assert.equal(parseLetterboxdGenres(horror + drama).primary, 'horror');
   assert.equal(parseLetterboxdGenres(drama + documentary).primary, 'documentary');
+  const genreTag = slug => '<a href="/films/genre/' + slug + '/">Genre</a>';
+  assert.equal(parseLetterboxdGenres(genreTag('war') + genreTag('action')).primary, 'action');
+  assert.equal(parseLetterboxdGenres(genreTag('western') + genreTag('adventure') + drama).primary, 'drama');
+  assert.equal(parseLetterboxdGenres(genreTag('adventure')).primary, 'action');
+  assert.equal(parseLetterboxdGenres(genreTag('adventure') + genreTag('fantasy')).primary, 'fantasy');
+  assert.equal(parseLetterboxdGenres(genreTag('crime') + drama).primary, 'drama');
+  assert.equal(parseLetterboxdGenres(genreTag('crime')).primary, 'thriller');
+  assert.equal(parseLetterboxdGenres(genreTag('history')).primary, 'drama');
   assert.deepEqual(parseLetterboxdGenres(unknown), { genres: [], primary: null });
   for (const genre of movieGenres) {
     assert.equal(parseLetterboxdGenres('<a href="/films/genre/' + genre.replaceAll(' ', '-') + '/">Genre</a>').primary, genre);

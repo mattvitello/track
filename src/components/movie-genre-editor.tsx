@@ -38,7 +38,7 @@ export function MovieGenreEditor({ film, onClose, onSaved }: {
         </label>
         {!!film.catalog_genres?.length && (
           <p className="mt-3 text-sm text-neutral-600">
-            Letterboxd genres · {movieGenres.filter(value => film.catalog_genres.includes(value)).map(movieGenreLabel).join(", ")}
+            Letterboxd genres · {film.catalog_genres.map(value => value.charAt(0).toUpperCase() + value.slice(1)).join(", ")}
           </p>
         )}
         {save.isError && <p role="alert" className="mt-4 text-sm text-red-700">{save.error.message}</p>}

@@ -3,10 +3,29 @@ require("@next/env").loadEnvConfig(process.cwd());
 require("./register-typescript.cjs");
 const { PrismaClient } = require("@prisma/client");
 const { setTimeout: delay } = require("node:timers/promises");
-const { fetchLetterboxdGenres } = require("../src/server/movie/genres.ts");
+const { fetchLetterboxdGenres, primaryMovieGenre } = require("../src/server/movie/genres.ts");
 const db = new PrismaClient();
 
 async function main() {
+  if (process.argv.includes("--reclassify")) {
+    const films = await db.movie.findMany({
+      where: { genres_checked_at: { not: null } },
+      select: { id: true, catalog_genres: true, catalog_primary_genre: true },
+    });
+    let changed = 0;
+    for (const film of films) {
+      const primary = primaryMovieGenre(film.catalog_genres);
+      if (primary === film.catalog_primary_genre) continue;
+      const result = await db.movie.updateMany({
+        where: { id: film.id, catalog_primary_genre: film.catalog_primary_genre },
+        data: { catalog_primary_genre: primary },
+      });
+      changed += result.count;
+    }
+    console.log({ checked: films.length, recategorized: changed });
+    return;
+  }
+
   const pending = await db.movie.findMany({
     where: { genres_checked_at: null },
     orderBy: [{ my_rating: { sort: "desc", nulls: "last" } }, { watched_at: "desc" }],
