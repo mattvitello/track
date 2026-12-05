@@ -3,13 +3,17 @@ import { api } from "~/utils/api";
 import Head from "next/head";
 import { PageLayout } from "~/components/layout";
 import "~/styles/globals.css";
-import { useEffect } from "react";
+import { useEffect, type ReactElement, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { restoreQueryClient } from "~/utils/query-cache";
 
 const MyApp: AppType = ({ Component, pageProps }) => {
   const queryClient = useQueryClient();
   useEffect(() => restoreQueryClient(queryClient), [queryClient]);
+
+  const getLayout = (Component as typeof Component & {
+    getLayout?: (page: ReactElement) => ReactNode;
+  }).getLayout ?? ((page: ReactElement) => <PageLayout>{page}</PageLayout>);
 
   return (
     <>
@@ -18,9 +22,7 @@ const MyApp: AppType = ({ Component, pageProps }) => {
         <meta name="description" content="Tracking Matt Vitello and all that he does." />
         <link rel="icon" href="/favicon.ico" />
       </Head>
-      <PageLayout>
-        <Component {...pageProps} />
-      </PageLayout>
+      {getLayout(<Component {...pageProps} />)}
     </>
   );
 };
