@@ -23,6 +23,10 @@ model movie {
     created_at        DateTime @default(now())
     updated_at        DateTime @updatedAt
     letterboxd_id     String   @unique
+    catalog_genres    String[] @default([])
+    catalog_primary_genre String?
+    manual_primary_genre  String?
+    genres_checked_at DateTime?
 }
 
 model album {

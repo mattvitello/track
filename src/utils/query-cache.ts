@@ -25,7 +25,12 @@ function isCacheablePublicQuery(key: unknown, data: unknown) {
   if (!PUBLIC_QUERIES.has(path)) return false;
   // Ranking responses must contain an album array before they can be saved
   // or restored. Older procedure keys are excluded by the allowlist.
-  return path !== "music.getAlbumRanking" || Array.isArray(data);
+  if (path === "music.getAlbumRanking") return Array.isArray(data);
+  if (path.startsWith("movie.")) {
+    return Array.isArray(data) && data.every((movie: unknown) =>
+      typeof movie === "object" && movie !== null && "catalog_genres" in movie && Array.isArray(movie.catalog_genres));
+  }
+  return true;
 }
 
 export function createQueryClient() {

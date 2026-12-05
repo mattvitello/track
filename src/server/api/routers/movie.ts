@@ -3,11 +3,26 @@ import {
   createTRPCRouter,
   publicProcedure,
   protectedZapierAuthenticatedProcedure,
+  protectedIpProcedure,
 } from "~/server/api/trpc";
 import { cachedQuery, invalidateQueries } from "~/server/query-cache";
 import { revalidateCatalog } from "~/server/revalidate-catalog";
+import { fetchLetterboxdGenres } from "~/server/movie/genres";
+import { movieGenres } from "~/utils/movie-genres";
 
 export const movieRouter = createTRPCRouter({
+  setPrimaryGenre: protectedIpProcedure
+    .input(z.object({ id: z.string().min(1), genre: z.enum(movieGenres).nullable() }))
+    .mutation(async ({ ctx, input }) => {
+      const movie = await ctx.prisma.movie.update({
+        where: { id: input.id },
+        data: { manual_primary_genre: input.genre },
+      });
+      invalidateQueries("movie:");
+      await revalidateCatalog(ctx, "movies");
+      return movie;
+    }),
+
   getByLetterboxdId: publicProcedure
     .input(z.object({ letterboxdId: z.string() }))
     .query(({ ctx, input }) => {
@@ -86,6 +101,7 @@ export const movieRouter = createTRPCRouter({
       })
     )
     .query(async ({ ctx, input }) => {
+      const catalog = await fetchLetterboxdGenres(input.letterboxdUrl).catch(() => null);
       const movie = await ctx.prisma.movie.create({
         data: {
           title: input.title,
@@ -96,6 +112,11 @@ export const movieRouter = createTRPCRouter({
           release_year: input.releaseYear,
           watched_at: input.watchedAt,
           letterboxd_id: input.letterboxdId,
+          ...(catalog && {
+            catalog_genres: catalog.genres,
+            catalog_primary_genre: catalog.primary,
+            genres_checked_at: new Date(),
+          }),
         },
       });
       invalidateQueries("movie:");
