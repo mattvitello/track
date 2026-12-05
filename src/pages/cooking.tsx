@@ -1,7 +1,7 @@
 import { getStaticCatalogProps } from "~/server/static-catalog";
 import { getCatalogYears, type CatalogPageProps } from "~/utils/catalog";
 import { type NextPage } from "next/types";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 import { LoadingPage } from "~/components/loading";
 import { CookingView } from "~/components/cookingview";
 import { ErrorView } from "~/components/errorview";
@@ -328,31 +328,6 @@ const CookingEntries = (props: { year: number | "All"; refetchKey: number }) => 
   const { data, isLoading } = getCookingByYear(year);
   const [selectedEntry, setSelectedEntry] = useState<CookingEntry | null>(null);
 
-  const fiveStarEntries = useMemo(
-    () => data?.filter((entry) => Number(entry.rating) === 5),
-    [data]
-  );
-  const fourAndHalfStarEntries = useMemo(
-    () => data?.filter((entry) => Number(entry.rating) === 4.5),
-    [data]
-  );
-  const fourStarEntries = useMemo(
-    () => data?.filter((entry) => Number(entry.rating) === 4),
-    [data]
-  );
-  const threeAndHalfStarEntries = useMemo(
-    () => data?.filter((entry) => Number(entry.rating) === 3.5),
-    [data]
-  );
-  const threeStarEntries = useMemo(
-    () => data?.filter((entry) => Number(entry.rating) === 3),
-    [data]
-  );
-  const lowerRatedEntries = useMemo(
-    () => data?.filter((entry) => Number(entry.rating) < 3),
-    [data]
-  );
-
   if (isLoading) {
     return (
       <div className="flex grow">
@@ -371,25 +346,24 @@ const CookingEntries = (props: { year: number | "All"; refetchKey: number }) => 
     );
   }
 
-  const ratingGroups = [
-    { entries: fiveStarEntries, rating: 5 },
-    { entries: fourAndHalfStarEntries, rating: 4.5 },
-    { entries: fourStarEntries, rating: 4 },
-    { entries: threeAndHalfStarEntries, rating: 3.5 },
-    { entries: threeStarEntries, rating: 3 },
-    { entries: lowerRatedEntries, rating: 2.5 },
-  ].filter((group) => group.entries && group.entries.length > 0);
+  const entriesByRating = new Map<number, CookingEntry[]>();
+  for (const entry of data) {
+    const rating = Number(entry.rating);
+    const entries = entriesByRating.get(rating);
+    if (entries) entries.push(entry);
+    else entriesByRating.set(rating, [entry]);
+  }
+  const ratingGroups = [...entriesByRating].sort(([a], [b]) => b - a);
 
   return (
     <>
       <div className="pt-12 pb-12">
-        {ratingGroups.map((group, index) => (
-          <div key={group.rating}>
+        {ratingGroups.map(([rating, entries], index) => (
+          <div key={rating}>
             <CookingByStarRating
-              entries={group.entries!}
-              rating={group.rating}
+              entries={entries}
+              rating={rating}
               onEntryClick={setSelectedEntry}
-              className={index === 0 ? "" : ""}
             />
             {index < ratingGroups.length - 1 && (
               <div className="relative flex py-10 items-center">
@@ -413,18 +387,14 @@ const CookingByStarRating = (props: {
   entries: CookingEntry[];
   rating: number;
   onEntryClick: (entry: CookingEntry) => void;
-  className?: string;
 }) => {
-  const { entries, rating, onEntryClick, className } = props;
-
-  // For the "lower rated" group, show a different label
-  const ratingLabel = rating === 2.5 ? "Other" : null;
+  const { entries, rating, onEntryClick } = props;
 
   return (
-    <div className={`container:none grid grid-cols-12 gap-y-1 gap-x-4 overflow-y-scroll max-w-4xl ${className ?? ""}`}>
-      <div className="col-span-12 text-xl md:text-2xl opacity-80 mb-4">
-        {ratingLabel ?? <StarRating rating={rating} />}
-      </div>
+    <div className="container:none grid grid-cols-12 gap-y-1 gap-x-4 overflow-y-scroll max-w-4xl">
+      <h2 className="col-span-12 text-xl md:text-2xl opacity-80 mb-4" aria-label={`${rating} ${rating === 1 ? "star" : "stars"}`}>
+        <span aria-hidden="true"><StarRating rating={rating} /></span>
+      </h2>
       {entries.map((entry) => (
         <CookingView
           {...entry}
