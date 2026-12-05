@@ -227,3 +227,28 @@ the configured Postgres database, creates unique test accounts, never contacts
 Last.fm, and removes only its own test rows afterwards. It verifies import resume,
 atomic reconciliation, duplicate preservation, UTC charts, and concurrent-worker
 protection.
+
+### Music metadata
+
+Apply the new Prisma migration before deploying. The metadata job runs daily at
+11:00 UTC using the existing `CRON_SECRET`. Its budget is separate from the
+history and chart refresh. The full historical backfill can run from a CLI with
+the existing database and Last.fm credentials:
+
+```sh
+npm run music:metadata -- lastfm
+npm run music:metadata -- musicbrainz
+npm run music:metadata -- status
+```
+
+Append a number to limit either command. Each completed lookup is saved, including
+confirmed misses. Temporary MusicBrainz failures stay eligible for retry. The
+stored MusicBrainz identifier takes precedence over a name search, which only
+accepts a unique exact title and artist credit. MusicBrainz supplies first release
+dates and preferred durations. Last.fm supplies preferred genre tags and
+fallback durations. The MusicBrainz genre vocabulary filters out unrelated tags.
+Missing or ambiguous matches can leave dates, durations or genres empty.
+
+Query `music_play_enriched` for per-play metadata. It prefers recording genres
+and falls back to album genres, with source fields and date precision preserved.
+Durations describe recordings and can only estimate total listening time.

@@ -13,7 +13,8 @@
     "dev": "next dev",
     "postinstall": "prisma generate",
     "lint": "next lint",
-    "start": "next start"
+    "start": "next start",
+    "music:metadata": "node scripts/music-metadata.cjs"
   },
   "dependencies": {
     "@prisma/client": "^5.1.1",

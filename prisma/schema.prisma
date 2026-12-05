@@ -89,3 +89,18 @@ model music_chart {
 
   @@id([account, year])
 }
+
+// Cached metadata shared by repeated plays. A missing value means the source
+// could not establish it. Dates retain the source's year/month/day precision.
+model music_metadata {
+  id           String   @id
+  kind         String
+  artist       String
+  title        String
+  mbid         String?
+  duration_ms  Int?
+  release_date String?
+  genres       String[]
+  sources      Json
+  checked_at   DateTime @default(now())
+}
