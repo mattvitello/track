@@ -29,7 +29,7 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
     { limit: 24 },
     { enabled: all && !useHistory },
   );
-  const history = api.music.getListeningAlbums.useQuery(
+  const history = api.music.getAlbumRanking.useQuery(
     { year: all ? undefined : selectedYear, order, genre: all ? genre : undefined },
     { enabled: useHistory },
   );
@@ -42,7 +42,9 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
       listening: order === "time" ? { milliseconds: album.listeningMs, matchedPlays: album.matchedPlays } : undefined,
     }))
     : chart.data?.map(album => ({ ...album, listening: undefined }));
-  const failed = useHistory ? history.isError : chart.isError;
+  const active = useHistory ? history : chart;
+  const loading = active.isFetching || active.isInitialLoading;
+  const retry = () => void active.refetch();
 
   return (
     <div>
@@ -92,7 +94,7 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
         </div>
       )}
 
-      {failed && !albums ? <ErrorView /> : !albums ? (
+      {!albums && !loading ? <ErrorView onRetry={retry} /> : !albums ? (
         <div className="flex grow py-12" role="status" aria-label="Loading albums"><LoadingPage /></div>
       ) : albums.length === 0 ? (
         <p className="py-12 text-sm text-neutral-600" role="status">No albums match this selection.</p>

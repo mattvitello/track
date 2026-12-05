@@ -12,7 +12,7 @@ const MAX_AGE = 24 * 60 * 60 * 1000;
 const PUBLIC_QUERIES = new Set([
   "music.getMostListenedToAlbums",
   "music.getMostListenedToAlbumsByYear",
-  "music.getListeningAlbums",
+  "music.getAlbumRanking",
   "movie.getAllByMinimumRating",
   "movie.getByMinimumRatingAndWatchedYear",
   "cooking.getAll",
@@ -23,9 +23,9 @@ function isCacheablePublicQuery(key: unknown, data: unknown) {
   if (!Array.isArray(key) || !Array.isArray(key[0])) return false;
   const path = key[0].join(".");
   if (!PUBLIC_QUERIES.has(path)) return false;
-  // An earlier preview saved { albums, genres } at the same query key.
-  // Discard that payload before it can hydrate the current array consumer.
-  return path !== "music.getListeningAlbums" || Array.isArray(data);
+  // Ranking responses must contain an album array before they can be saved
+  // or restored. Older procedure keys are excluded by the allowlist.
+  return path !== "music.getAlbumRanking" || Array.isArray(data);
 }
 
 export function createQueryClient() {

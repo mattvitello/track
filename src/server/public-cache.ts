@@ -1,7 +1,7 @@
 const MUSIC_CHARTS = new Set([
   "music.getMostListenedToAlbums",
   "music.getMostListenedToAlbumsByYear",
-  "music.getListeningAlbums",
+  "music.getAlbumRanking",
 ]);
 
 export function publicCacheHeaders(

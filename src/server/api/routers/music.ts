@@ -13,7 +13,7 @@ import { musicGenres, type MusicGenre } from "~/utils/music-genres";
 const genreIds = musicGenres.map(genre => genre.id) as [MusicGenre, ...MusicGenre[]];
 
 export const musicRouter = createTRPCRouter({
-  getListeningAlbums: publicProcedure
+  getAlbumRanking: publicProcedure
     .input(z.object({
       year: z.number().int().min(2022).max(2100).optional(),
       order: z.enum(["plays", "time"]),
