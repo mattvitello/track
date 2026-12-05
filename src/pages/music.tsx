@@ -6,19 +6,18 @@ import { LoadingPage } from "~/components/loading";
 import { AlbumView } from "~/components/albumview";
 import { ErrorView } from "~/components/errorview";
 import { api } from "~/utils/api";
+import { musicGenres, type MusicGenre } from "~/utils/music-genres";
 
 type Order = "plays" | "time";
 type Period = number | "All";
 
-const segment = "min-h-9 px-2.5 py-1.5 text-sm hover:bg-neutral-100 aria-pressed:bg-neutral-800 aria-pressed:text-white";
-const chip = "rounded-full border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 aria-pressed:border-neutral-800 aria-pressed:bg-neutral-800 aria-pressed:text-white";
-const genreLabel = (genre: string) => genre.charAt(0).toUpperCase() + genre.slice(1);
+const chip = "min-h-8 rounded-full border border-neutral-200 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100 aria-pressed:border-neutral-300 aria-pressed:bg-neutral-200 aria-pressed:text-neutral-800";
 
 const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
   const supportedYears = getCatalogYears(2022, initialYear);
   const [selectedYear, setSelectedYear] = useState<Period>(initialYear);
   const [order, setOrder] = useState<Order>("plays");
-  const [genre, setGenre] = useState<string>();
+  const [genre, setGenre] = useState<MusicGenre>();
   const all = selectedYear === "All";
   const useHistory = order === "time" || (all && genre !== undefined);
 
@@ -30,14 +29,13 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
     { limit: 24 },
     { enabled: all && !useHistory },
   );
-  // Fetch genre options on All even when its default grid uses canonical chart totals.
   const history = api.music.getListeningAlbums.useQuery(
     { year: all ? undefined : selectedYear, order, genre: all ? genre : undefined },
-    { enabled: all || useHistory, keepPreviousData: true },
+    { enabled: useHistory },
   );
 
   const chart = all ? allTime : yearly;
-  const historyAlbums = history.isPreviousData ? undefined : history.data?.albums;
+  const historyAlbums = history.data;
   const albums = useHistory
     ? historyAlbums?.map(album => ({
       ...album,
@@ -45,7 +43,6 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
     }))
     : chart.data?.map(album => ({ ...album, listening: undefined }));
   const failed = useHistory ? history.isError : chart.isError;
-  const genres = all ? history.data?.genres : undefined;
 
   return (
     <div>
@@ -61,27 +58,38 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
             </button>
           ))}
         </div>
-        <div className="inline-flex divide-x divide-neutral-300 whitespace-nowrap border border-neutral-300" role="group" aria-label="Rank albums by">
-          <button type="button" className={segment} aria-pressed={order === "plays"} onClick={() => setOrder("plays")}>Plays</button>
-          <button type="button" className={segment} aria-pressed={order === "time"} onClick={() => setOrder("time")}>Listening Time</button>
-        </div>
+        <fieldset className="inline-flex shrink-0 gap-0.5 rounded-full bg-neutral-100 p-0.5">
+          <legend className="sr-only">Rank albums by</legend>
+          {([
+            { value: "plays", label: "Plays" },
+            { value: "time", label: "Hours" },
+          ] as const).map(({ value, label }) => (
+            <label key={value} className="cursor-pointer">
+              <input
+                className="peer sr-only"
+                type="radio"
+                name="album-ranking"
+                value={value}
+                checked={order === value}
+                onChange={() => setOrder(value)}
+              />
+              <span className="block min-w-14 rounded-full px-3 py-1.5 text-center text-sm text-neutral-600 peer-checked:bg-neutral-200 peer-checked:font-medium peer-checked:text-neutral-800 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-neutral-500">
+                {label}
+              </span>
+            </label>
+          ))}
+        </fieldset>
       </div>
 
-      {genres && genres.length > 0 && (
+      {all && (
         <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by genre">
           <button type="button" className={chip} aria-pressed={genre === undefined} onClick={() => setGenre(undefined)}>All genres</button>
-          {genres.map(value => (
-            <button key={value} type="button" className={chip} aria-pressed={genre === value} onClick={() => setGenre(value)}>
-              {genreLabel(value)}
+          {musicGenres.map(({ id, label }) => (
+            <button key={id} type="button" className={chip} aria-pressed={genre === id} onClick={() => setGenre(genre === id ? undefined : id)}>
+              {label}
             </button>
           ))}
         </div>
-      )}
-      {all && history.isError && !genres && (
-        <button type="button" className="mt-4 text-sm underline" onClick={() => void history.refetch()}>Retry genre filters</button>
-      )}
-      {order === "time" && (
-        <p className="mt-4 text-xs text-neutral-600">Estimated from tracks with known lengths. Albums without time data appear last.</p>
       )}
 
       {failed && !albums ? <ErrorView /> : !albums ? (
