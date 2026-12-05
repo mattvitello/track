@@ -30,7 +30,7 @@ test('genre filtering happens before capping an album ranking at 24', () => {
 
 test('core genres have a fixed order and only close tag variants contribute', () => {
   assert.deepEqual(musicGenres.map(g => g.label), [
-    'Rock', 'Hip hop', 'Folk', 'R&B & soul', 'Electronic', 'Pop', 'Shoegaze', 'Jazz', 'Country',
+    'Rock', 'Hip hop', 'Folk', 'R&B & soul', 'Electronic', 'Pop', 'Jazz', 'Country', 'Shoegaze',
   ]);
   assert.equal(coreGenreTags.soul, 'r&b & soul');
   assert.equal(coreGenreTags['indie rock'], 'rock');

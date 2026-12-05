@@ -5,9 +5,9 @@ export const musicGenres = [
   { id: "r&b & soul", label: "R&B & soul" },
   { id: "electronic", label: "Electronic" },
   { id: "pop", label: "Pop" },
-  { id: "shoegaze", label: "Shoegaze" },
   { id: "jazz", label: "Jazz" },
   { id: "country", label: "Country" },
+  { id: "shoegaze", label: "Shoegaze" },
 ] as const;
 
 export type MusicGenre = (typeof musicGenres)[number]["id"];
