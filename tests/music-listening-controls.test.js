@@ -66,6 +66,7 @@ test('Apple supplies a primary genre while shoegaze is included in both rock fil
   const { albumGenre } = require('../src/server/music/album-genres.ts');
   assert.equal(albumGenre('Young Thug', 'PUNK', 'folk', 'Hip-Hop/Rap'), 'hip hop');
   assert.equal(albumGenre('Radiohead', 'Kid A', 'electronic', 'Alternative'), 'rock');
+  assert.equal(albumGenre('Turnstile', 'NEVER ENOUGH', 'shoegaze', 'Alternative'), 'rock');
   assert.equal(albumGenre('Artist', 'Album', 'folk', 'Music'), 'folk');
   assert.equal(albumGenre('Artist', 'Album', 'shoegaze', 'Alternative'), 'shoegaze');
   assert.equal(albumGenre('Artist', 'Album', 'shoegaze', 'Jazz'), 'jazz');

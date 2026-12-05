@@ -9,6 +9,11 @@ type GenreCorrection = {
 // Reviewed classifications take precedence over source tags for these releases.
 const corrections: GenreCorrection[] = [
   {
+    artist: "Turnstile",
+    albums: ["Never Enough"],
+    genre: "rock",
+  },
+  {
     artist: "Radiohead",
     albums: ["Kid A"],
     genre: "rock",

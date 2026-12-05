@@ -33,6 +33,8 @@ async function loadListeningAlbums(db: PrismaClient, year?: number) {
 
   // Group each recording/album pair before joining its metadata. Treat each
   // tagged album edition or recording as one vote, regardless of play count.
+  // Shoegaze requires a leading album tag so track influences and lower-ranked
+  // tags don't qualify an entire release for the narrower filter.
   const rows = await db.$queryRaw<ListeningAlbum[]>(Prisma.sql`
     WITH genre_map AS (
       SELECT key AS tag, value AS genre FROM jsonb_each_text(${JSON.stringify(coreGenreTags)}::jsonb)
@@ -67,6 +69,7 @@ async function loadListeningAlbums(db: PrismaClient, year?: number) {
         SELECT genre_map.genre
         FROM unnest(source.tags) WITH ORDINALITY AS tag(name, position)
         JOIN genre_map ON genre_map.tag = lower(btrim(tag.name))
+        WHERE genre_map.genre <> 'shoegaze' OR (source.level = 1 AND tag.position = 1)
         ORDER BY tag.position
         LIMIT 1
       ) AS pick
