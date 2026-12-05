@@ -19,7 +19,7 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
   const [order, setOrder] = useState<Order>("plays");
   const [genre, setGenre] = useState<MusicGenre>();
   const all = selectedYear === "All";
-  const useHistory = order === "time" || (all && genre !== undefined);
+  const useHistory = order === "time" || genre !== undefined;
 
   const yearly = api.music.getMostListenedToAlbumsByYear.useQuery(
     { year: all ? initialYear : selectedYear, limit: 24 },
@@ -30,7 +30,7 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
     { enabled: all && !useHistory },
   );
   const history = api.music.getAlbumRanking.useQuery(
-    { year: all ? undefined : selectedYear, order, genre: all ? genre : undefined },
+    { year: all ? undefined : selectedYear, order, genre },
     { enabled: useHistory },
   );
 
@@ -83,16 +83,14 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
         </fieldset>
       </div>
 
-      {all && (
-        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by genre">
-          <button type="button" className={chip} aria-pressed={genre === undefined} onClick={() => setGenre(undefined)}>All genres</button>
-          {musicGenres.map(({ id, label }) => (
-            <button key={id} type="button" className={chip} aria-pressed={genre === id} onClick={() => setGenre(genre === id ? undefined : id)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by genre">
+        <button type="button" className={chip} aria-pressed={genre === undefined} onClick={() => setGenre(undefined)}>All genres</button>
+        {musicGenres.map(({ id, label }) => (
+          <button key={id} type="button" className={chip} aria-pressed={genre === id} onClick={() => setGenre(genre === id ? undefined : id)}>
+            {label}
+          </button>
+        ))}
+      </div>
 
       {!albums && !loading ? <ErrorView onRetry={retry} /> : !albums ? (
         <div className="flex grow py-12" role="status" aria-label="Loading albums"><LoadingPage /></div>

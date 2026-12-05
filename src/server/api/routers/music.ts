@@ -20,7 +20,7 @@ export const musicRouter = createTRPCRouter({
       genre: z.union([z.enum(genreIds), z.literal("indie rock")])
         .transform(genre => genre === "indie rock" ? "rock" : genre)
         .optional(),
-    }).refine(input => input.year === undefined || !input.genre, "Genre filters are only available for All."))
+    }))
     .query(async ({ ctx, input }) => {
       const albums = await getListeningAlbumRanking(ctx.prisma, input);
       return getAlbumCoverUrls(ctx.prisma, albums);
