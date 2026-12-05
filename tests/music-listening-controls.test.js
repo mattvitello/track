@@ -38,3 +38,23 @@ test('core genres have a fixed order and only close tag variants contribute', ()
   assert.equal(punkTags.map(tag => coreGenreTags[tag]).find(Boolean), 'hip hop');
   assert.equal(coreGenreTags['singer-songwriter'], undefined);
 });
+
+test('reviewed album genres keep editions together and allow distinct releases', () => {
+  const sm = (artist, name, genre) => ({ ...album(name, 10, 1000, genre), artist });
+  const rows = [
+    sm('Elliott Smith', 'Either/Or', 'folk'),
+    sm('Elliott Smith', 'Either/Or: Expanded Edition', 'indie rock'),
+    sm('Elliott Smith', 'Figure 8', null),
+    sm('Radiohead', 'Kid A', 'electronic'),
+    sm('Radiohead', 'OK Computer', 'rock'),
+    sm('Drake', 'Honestly, Nevermind', 'pop'),
+    sm('Drake', 'Her Loss', 'pop'),
+    sm('Another artist', 'Either/Or', 'folk'),
+  ];
+  const names = genre => selectListeningAlbums(rows, 'plays', genre).map(a => a.name);
+  assert.deepEqual(names('indie rock'), ['Either/Or', 'Either/Or: Expanded Edition', 'Figure 8']);
+  assert.deepEqual(names('folk'), ['Either/Or']);
+  assert.deepEqual(names('electronic'), ['Honestly, Nevermind', 'Kid A']);
+  assert.deepEqual(names('hip hop'), ['Her Loss']);
+  assert.deepEqual(names('rock'), ['OK Computer']);
+});

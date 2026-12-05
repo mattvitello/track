@@ -3,6 +3,7 @@ import { cachedQuery } from "../query-cache";
 import { getStoredAlbumChart } from "./charts";
 import { accountName } from "./history";
 import { coreGenreTags } from "./core-genres";
+import { albumGenre, albumIdentity } from "./album-genres";
 import type { MusicGenre } from "../../utils/music-genres";
 
 const LIMIT = 24;
@@ -16,9 +17,6 @@ type ListeningAlbum = {
   listeningMs: number | null;
   genre: MusicGenre | null;
 };
-
-const identity = (artist: string, name: string) =>
-  JSON.stringify([artist.trim().toLowerCase(), name.trim().toLowerCase()]);
 
 function lastFmAlbumUrl(artist: string, name: string) {
   const segment = (value: string) => encodeURIComponent(value).replace(/%20/g, "+");
@@ -97,7 +95,7 @@ export function selectListeningAlbums(
   genre?: MusicGenre,
 ) {
   return rows
-    .filter(row => !genre || row.genre === genre)
+    .filter(row => !genre || albumGenre(row.artist, row.name, row.genre) === genre)
     .sort((a, b) =>
       (order === "time" ? (b.listeningMs ?? -1) - (a.listeningMs ?? -1) : 0) ||
       b.plays - a.plays || a.artist.localeCompare(b.artist) || a.name.localeCompare(b.name))
@@ -112,9 +110,9 @@ export async function getListeningAlbumRanking(
     cachedQuery(`music:listening-data:${year ?? "all"}`, () => loadListeningAlbums(db, year), CACHE_MS),
     getStoredAlbumChart(db, 100, year),
   ]);
-  const chartByName = new Map(chart?.map(album => [identity(album.artist, album.name), album]));
+  const chartByName = new Map(chart?.map(album => [albumIdentity(album.artist, album.name), album]));
   return selectListeningAlbums(rows, order, genre).map(album => {
-    const canonical = chartByName.get(identity(album.artist, album.name));
+    const canonical = chartByName.get(albumIdentity(album.artist, album.name));
     return {
       artist: canonical?.artist ?? album.artist,
       name: canonical?.name ?? album.name,
