@@ -19,10 +19,14 @@ const PUBLIC_QUERIES = new Set([
   "cooking.getByYear",
 ]);
 
-const isPublicQuery = (key: unknown) =>
-  Array.isArray(key) &&
-  Array.isArray(key[0]) &&
-  PUBLIC_QUERIES.has(key[0].join("."));
+function isCacheablePublicQuery(key: unknown, data: unknown) {
+  if (!Array.isArray(key) || !Array.isArray(key[0])) return false;
+  const path = key[0].join(".");
+  if (!PUBLIC_QUERIES.has(path)) return false;
+  // An earlier preview saved { albums, genres } at the same query key.
+  // Discard that payload before it can hydrate the current array consumer.
+  return path !== "music.getListeningAlbums" || Array.isArray(data);
+}
 
 export function createQueryClient() {
   const client = new QueryClient({
@@ -44,12 +48,12 @@ export function createQueryClient() {
 
   client.getQueryCache().subscribe((event) => {
     if (event.type !== "updated" || event.action.type !== "success") return;
-    if (!isPublicQuery(event.query.queryKey)) return;
+    if (!isCacheablePublicQuery(event.query.queryKey, event.query.state.data)) return;
     try {
       const state = dehydrate(client, {
         dehydrateMutations: false,
         shouldDehydrateQuery: (query) =>
-          isPublicQuery(query.queryKey) &&
+          isCacheablePublicQuery(query.queryKey, query.state.data) &&
           query.state.status === "success" &&
           Date.now() - query.state.dataUpdatedAt < MAX_AGE,
       });
@@ -71,7 +75,7 @@ export function restoreQueryClient(client: QueryClient) {
       state.mutations = [];
       state.queries = state.queries.filter(
         (query) =>
-          isPublicQuery(query.queryKey) &&
+          isCacheablePublicQuery(query.queryKey, query.state.data) &&
           query.state.status === "success" &&
           Date.now() - query.state.dataUpdatedAt < MAX_AGE
       );

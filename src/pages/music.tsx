@@ -35,7 +35,7 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
   );
 
   const chart = all ? allTime : yearly;
-  const historyAlbums = history.data;
+  const historyAlbums = Array.isArray(history.data) ? history.data : undefined;
   const albums = useHistory
     ? historyAlbums?.map(album => ({
       ...album,

@@ -192,3 +192,19 @@ test('year filters use the snapshot year, including through New Year hydration',
   assert.deepEqual(getCatalogYears(2025, 2026), [2026, 2025, 'All']);
   assert.deepEqual(getCatalogYears(2025, 2027), [2027, 2026, 2025, 'All']);
 });
+
+test('older music ranking objects are skipped while compatible saved queries restore', () => {
+  const values = browserStorage();
+  const rankingKey = [['music', 'getListeningAlbums'], { input: { year: 2026, order: 'time' }, type: 'query' }];
+  const currentKey = [['music', 'getListeningAlbums'], { input: { order: 'time' }, type: 'query' }];
+  const oldClient = new (require('@tanstack/react-query').QueryClient)();
+  oldClient.setQueryData(rankingKey, { albums: [], genres: ['folk'] });
+  oldClient.setQueryData(currentKey, []);
+  oldClient.setQueryData(queryKey, []);
+  values.set(storageKey, require('superjson').stringify(require('@tanstack/react-query').dehydrate(oldClient)));
+  oldClient.clear();
+  const restored = client();
+  assert.equal(restored.getQueryData(rankingKey), undefined);
+  assert.deepEqual(restored.getQueryData(currentKey), []);
+  assert.deepEqual(restored.getQueryData(queryKey), []);
+});
