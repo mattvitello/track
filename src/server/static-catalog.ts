@@ -51,6 +51,8 @@ export async function getStaticCatalogProps(catalog: Catalog) {
   helpers.queryClient.clear();
   return {
     props: { initialYear, trpcState },
-    revalidate: CATALOG_REFRESH_SECONDS,
+    // Music changes in a daily batch; the cron also regenerates it immediately.
+    // Avoid waking Neon every 15 minutes for an unchanged music snapshot.
+    revalidate: catalog === "music" ? 24 * 60 * 60 : CATALOG_REFRESH_SECONDS,
   };
 }

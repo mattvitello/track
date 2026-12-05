@@ -48,3 +48,44 @@ model cooking {
     created_at        DateTime @default(now())
     updated_at        DateTime @updatedAt
 }
+
+// Original scrobble metadata is retained, including plays without an album.
+// The ID includes an occurrence number: Last.fm has no per-scrobble ID and can
+// return multiple identical plays at the same second.
+model music_play {
+  id          String   @id @db.VarChar(64)
+  account     String
+  played_at   DateTime @db.Timestamptz(0)
+  artist      String
+  track       String
+  album       String
+  artist_mbid String?
+  track_mbid  String?
+  album_mbid  String?
+
+  @@index([account, played_at])
+}
+
+model music_sync_state {
+  account             String    @id
+  import_from         DateTime? @db.Timestamptz(0)
+  import_through      DateTime? @db.Timestamptz(0)
+  import_cursor       DateTime? @db.Timestamptz(0)
+  import_completed_at DateTime?
+  synced_through      DateTime? @db.Timestamptz(0)
+  lease_token         String?   @db.Uuid
+  lease_expires_at    DateTime?
+  last_error          String?
+  updated_at          DateTime  @updatedAt
+}
+
+// Last.fm's album-artist attribution is not exposed on individual scrobbles.
+// Retain its canonical charts without rewriting the original play metadata.
+model music_chart {
+  account    String
+  year       Int      // 0 means All
+  albums     Json
+  updated_at DateTime @updatedAt
+
+  @@id([account, year])
+}

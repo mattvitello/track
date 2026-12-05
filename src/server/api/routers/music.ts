@@ -6,6 +6,7 @@ import { type WeeklyAlbumChartResponse } from "~/server/api/models/weeklyalbumch
 import { buildLastFmUrl } from "~/server/music/lastfm";
 import { getAlbumCoverUrls } from "~/server/music/covers";
 import { cachedQuery } from "~/server/query-cache";
+import { getStoredAlbumChart } from "~/server/music/charts";
 
 export const musicRouter = createTRPCRouter({
   getMostListenedToAlbums: publicProcedure
@@ -14,6 +15,8 @@ export const musicRouter = createTRPCRouter({
       cachedQuery(
         `music:all:${input.limit}`,
         async () => {
+          const stored = await getStoredAlbumChart(ctx.prisma, input.limit);
+          if (stored !== null) return getAlbumCoverUrls(ctx.prisma, stored);
           const topAlbumsResponse = await axios.get<TopAlbumsResponse>(
             buildLastFmUrl({ method: "user.gettopalbums", limit: input.limit }),
             { timeout: 8000 }
@@ -45,6 +48,8 @@ export const musicRouter = createTRPCRouter({
       cachedQuery(
         `music:${input.year}:${input.limit}`,
         async () => {
+          const stored = await getStoredAlbumChart(ctx.prisma, input.limit, input.year);
+          if (stored !== null) return getAlbumCoverUrls(ctx.prisma, stored);
           const startDate = new Date(`${input.year}-01-01T00:00:00Z`);
           const startDateAsUnixTimestamp = Math.round(
             startDate.getTime() / 1000

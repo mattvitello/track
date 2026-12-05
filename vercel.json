@@ -2,8 +2,12 @@
   "functions": {
     "src/pages/api/music/cover/*.ts": {
       "maxDuration": 30
+    },
+    "src/pages/api/music/sync.ts": {
+      "maxDuration": 60
     }
   },
+  "crons": [{ "path": "/api/music/sync", "schedule": "0 10 * * *" }],
   "regions": [
     "cle1"
   ]

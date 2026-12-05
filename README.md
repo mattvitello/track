@@ -42,7 +42,7 @@ storage account is required.
   An individual cover failure does not prevent the album grid from rendering.
 
 This uses the existing free Neon and Vercel plans, with no paid image service,
-background job, or new credentials. Storage and traffic still count toward those
+or extra artwork credentials. Storage and traffic still count toward those
 plans' quotas; 1,000 covers use about 125 MiB of image text at the size cap, before database
 overhead, and typically much less. Check total database usage in Neon as the
 library grows. Current plan limits are listed at
@@ -64,13 +64,15 @@ initial response, without first downloading JavaScript and calling the list API.
 The generated snapshot remains available across function cold starts and database
 sleep. Other years and All load on first selection and then use the query cache.
 
-Next.js regenerates each page in the background on the first visit after 15
-minutes, not on a schedule. Successful movie creates/updates and cooking creates
+Next.js regenerates movie and cooking pages in the background on the first visit
+after 15 minutes. Music has a 24-hour fallback interval and is also regenerated
+by its daily history sync. Successful movie creates/updates and cooking creates
 also await on-demand regeneration of their page. A failed regeneration retains
 the last successful snapshot and does not turn a committed write into a failed
 save. A failed initial generation fails the build instead of deploying an empty
-list. Existing deployments remain available when a new build fails. Build and
-regeneration require the existing database and Last.fm environment variables.
+list. Existing deployments remain available when a new build fails. After the
+history import completes, music chart reads need only the database; Last.fm is
+used by the daily sync and by artwork recovery.
 
 Public lists stay fresh in React Query for 15 minutes, avoiding duplicate reads on
 initial hydration. A whitelist persists public lists locally for up to 24 hours;
@@ -86,7 +88,7 @@ the CDN so a post-save refetch can read current data; their generated pages stil
 use ISR. Permission checks, protected operations, mutations, mixed batches, and
 errors use `private, no-store`.
 
-A bounded server process cache shares concurrent reads and retains Last.fm charts
+A bounded server process cache shares concurrent reads and retains music charts
 for five minutes and movie/cooking lists for one minute. On upstream failures it
 can reuse results up to 24 hours old. This opportunistic cache resets on restart;
 ISR supplies the durable page snapshot. Regeneration clears its catalog's process
@@ -96,9 +98,10 @@ Recipe thumbnails use responsive sizes and Cloudinary square crops with automati
 format/quality. Other image hosts use Next's image optimizer with a seven-day
 minimum cache TTL. `vercel.json` sets the single function region to `cle1`
 (`us-east-2`), matching the current Neon database. Update it if the database moves.
-No database migration, new service, keep-alive job, paid dependency, or additional
-credentials are needed. Existing build, transfer, ISR and compute allowances still
-apply. CDN cache behavior and the region setting take effect on Vercel deployment.
+The music history feature below adds three database tables and a daily job, using
+the existing database and hosting. Existing build, transfer, ISR and compute
+allowances still apply. CDN cache behavior and the region setting take effect on
+Vercel deployment.
 
 Validate with `node --test tests/cache.test.js`, `npx tsc --noEmit`, and
 `npm run build`. Start the production build with `npm run start`; `next dev` does
@@ -121,3 +124,106 @@ version caches include paths relative to the first matching route directory, so
 reusing one include glob across different directory depths produces broken paths.
 Sharp is loaded only when converting a downloaded cover, keeping image processing
 out of chart and permission API startup.
+
+## Owned music history
+
+`music_play` stores one completed Last.fm scrobble per row: the original artist,
+track, album, UTC timestamp, account and optional MusicBrainz IDs. Missing albums
+are retained in history but excluded from album charts. Images and full API JSON
+are not copied into play rows. The account identifies the configured Last.fm
+source; exports label it `lastfm` explicitly.
+
+`music_sync_state` stores resumable import checkpoints, the last completed sync,
+and a lease to prevent overlapping workers. Last.fm has no per-play identifier:
+IDs hash the account, timestamp and original metadata plus an occurrence number,
+so even identical same-second entries are preserved. This mirrors the source;
+it does not attempt to guess whether two scrobblers submitted the same listen.
+
+### Initial setup
+
+Use the existing `.env` with `DATABASE_URL`, `LASTFM_USER`, and `LASTFM_API_KEY`.
+The API key owner's Last.fm account needs active Pro for history reads.
+
+```sh
+npm ci
+npx prisma migrate deploy
+npm run music:import
+npm run music:status
+```
+
+The migrations only add history, checkpoint and chart tables. The import finds the
+oldest source scrobble and works backwards through fixed UTC calendar months.
+Each complete window replaces just that account's matching rows and advances its
+checkpoint in the same transaction. Interruptions restart the unfinished month;
+completed months are not fetched again. Upstream pagination changes, truncated
+responses and malformed completed plays abort a window without changing it.
+Now Playing entries are never saved. The final stored total must match Last.fm
+before charts switch to database queries; partial imports keep the previous
+Last.fm chart path. No artwork is downloaded during the import.
+
+`music_chart` stores canonical Last.fm All/yearly charts (up to 100 albums each)
+and their refresh times. Individual scrobbles expose track artists but not the
+album-artist attribution used by Last.fm charts: grouping those raw artists would
+split collaborative albums and change their counts. Keeping both original plays
+and chart snapshots preserves history and existing displayed counts without
+guessing attribution. Custom play-level analysis can use `music_play` directly.
+Calendar charts retain the existing UTC boundaries. All and yearly chart reads
+come from the database after import and snapshot creation, with existing HTML,
+CDN and process caching. Saved history and charts remain available if Last.fm
+goes down or Pro expires; new syncing and artwork recovery still need API access.
+
+### Daily sync and deployment
+
+Set `CRON_SECRET` in **Vercel Production** to a random value of at least 32
+characters (for example, generate it with `openssl rand -hex 32`). Do not commit
+it. Deploy after applying the migration and completing the import. `vercel.json`
+runs `GET /api/music/sync` daily at **10:00 UTC**; Vercel sends the secret as a
+Bearer token. Missing/incorrect credentials fail closed. Preview deployments do
+not run scheduled jobs. Check the Vercel Cron dashboard after production deploy.
+
+The daily job rechecks the last seven days, replacing complete windows to capture
+late scrobbles, metadata edits and deletions. After downtime it starts from the
+last successful checkpoint and catches up in bounded windows. A 45-second work
+budget leaves time for cache invalidation and regenerating `/music` within the
+60-second function limit. An unfinished window is retried next time; the old
+chart remains available. A sync before the initial import returns `needs_import`.
+After syncing plays, it refreshes All and each supported year's canonical chart
+in a few small API requests. The entire chart set is committed atomically, so an
+upstream chart failure preserves the previous snapshots. Older chart totals are
+refreshed too; original play edits older than seven days still need explicit
+history reconciliation. Successful writes invalidate the process cache and regenerate Music; existing
+CDN chart responses can remain cached under their five-minute/one-hour policies.
+
+For a manual incremental run, use `npm run music:sync`. Changes older than the
+overlap window require a full reconciliation with
+`npm run music:import -- --restart`; it preserves saved history while replacing
+and checking each historical window. Use `music:status` to inspect checkpoints,
+safe error summaries, row counts and Postgres storage size. Database and HTTP
+error objects containing credentials are never printed by the CLI or sync route.
+
+Daily short batches allow Neon to scale to zero instead of keeping it awake with
+frequent polls. Storage, compute and transfer still count toward the shared
+project limits. Monitor the actual Neon dashboard; Postgres-reported sizes are
+useful estimates, not the provider's complete billing usage.
+
+### Export and verification
+
+```sh
+mkdir -p .local
+npm run music:export -- .local/music-history.jsonl
+npm test
+node --test tests/music-history.integration.js
+npx tsc --noEmit
+npm run build
+```
+
+Exports contain every saved play and its source, stream in bounded batches, and
+refuse to overwrite an existing file. `.local` is gitignored. Copy exports to
+your own backup location to keep a copy independent of both Last.fm and Neon.
+For a consistent export, run it after a sync with no other importer active.
+
+Unit tests do not access the network. The explicit integration test command uses
+the configured Postgres database, creates unique test accounts, never contacts
+Last.fm, and removes only its own test rows afterwards. It verifies import resume,
+atomic reconciliation, duplicate preservation, UTC charts, and concurrent-worker
+protection.

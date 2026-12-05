@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test": "node --test tests/*.test.js",
+    "music:import": "node scripts/music-history.cjs import",
+    "music:sync": "node scripts/music-history.cjs sync",
+    "music:status": "node scripts/music-history.cjs status",
+    "music:export": "node scripts/music-history.cjs export",
     "build": "next build && npm run check:bundle",
     "check:bundle": "node scripts/check-sharp-bundle.mjs",
     "dev": "next dev",
