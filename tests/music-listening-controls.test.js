@@ -30,7 +30,7 @@ test('genre filtering happens before capping an album ranking at 24', () => {
 
 test('core genres have a fixed order and only close tag variants contribute', () => {
   assert.deepEqual(musicGenres.map(g => g.label), [
-    'Rock', 'Hip hop', 'Folk', 'R&B & soul', 'Electronic', 'Pop', 'Jazz', 'Country', 'Shoegaze',
+    'Rock', 'Hip hop', 'Folk', 'R&B & soul', 'Electronic', 'Pop', 'Jazz', 'Country', 'Reggae', 'Classical', 'Shoegaze',
   ]);
   assert.equal(coreGenreTags.soul, 'r&b & soul');
   assert.equal(coreGenreTags['indie rock'], 'rock');
@@ -39,6 +39,10 @@ test('core genres have a fixed order and only close tag variants contribute', ()
   const punkTags = ['trap', 'folk', 'punk'];
   assert.equal(punkTags.map(tag => coreGenreTags[tag]).find(Boolean), 'hip hop');
   assert.equal(coreGenreTags['singer-songwriter'], undefined);
+  assert.equal(coreGenreTags['roots reggae'], 'reggae');
+  assert.equal(coreGenreTags['modern classical'], 'classical');
+  assert.equal(coreGenreTags.reggaeton, undefined);
+  assert.equal(coreGenreTags['baroque pop'], undefined);
 });
 
 test('reviewed album genres keep editions together and allow distinct releases', () => {
@@ -64,6 +68,8 @@ test('reviewed album genres keep editions together and allow distinct releases',
 
 test('Apple supplies a primary genre while shoegaze is included in both rock filters', () => {
   const { albumGenre } = require('../src/server/music/album-genres.ts');
+  assert.equal(albumGenre('Artist', 'Dub album', 'rock', 'Dub'), 'reggae');
+  assert.equal(albumGenre('Artist', 'Classical album', null, 'Classical Crossover'), 'classical');
   assert.equal(albumGenre('Young Thug', 'PUNK', 'folk', 'Hip-Hop/Rap'), 'hip hop');
   assert.equal(albumGenre('Radiohead', 'Kid A', 'electronic', 'Alternative'), 'rock');
   assert.equal(albumGenre('Turnstile', 'NEVER ENOUGH', 'shoegaze', 'Alternative'), 'rock');
