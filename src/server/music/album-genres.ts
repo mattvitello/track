@@ -1,4 +1,5 @@
 import type { MusicGenre } from "../../utils/music-genres";
+import { coreGenreTags } from "./core-genres";
 
 type GenreCorrection = {
   artist: string;
@@ -92,7 +93,9 @@ export function albumGenre(
 ) {
   const reviewed = reviewedGenres.get(albumIdentity(artist, album));
   if (reviewed) return reviewed;
-  const primary = appleGenres.get(appleGenre?.trim().toLowerCase() ?? "");
+  const label = appleGenre?.trim().toLowerCase() ?? "";
+  const mapped = Object.hasOwn(coreGenreTags, label) ? coreGenreTags[label] : undefined;
+  const primary = appleGenres.get(label) ?? (mapped === "reggae" || mapped === "classical" ? mapped : undefined);
   if (primary === "rock" && inferred === "shoegaze") return "shoegaze";
   return primary ?? inferred;
 }
