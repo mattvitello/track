@@ -7,8 +7,23 @@ import { buildLastFmUrl } from "~/server/music/lastfm";
 import { getAlbumCoverUrls } from "~/server/music/covers";
 import { cachedQuery } from "~/server/query-cache";
 import { getStoredAlbumChart } from "~/server/music/charts";
+import { getListeningAlbumRanking } from "~/server/music/listening-albums";
 
 export const musicRouter = createTRPCRouter({
+  getListeningAlbums: publicProcedure
+    .input(z.object({
+      year: z.number().int().min(2022).max(2100).optional(),
+      order: z.enum(["plays", "time"]),
+      genre: z.string().trim().min(1).max(100).optional(),
+    }).refine(input => input.year === undefined || !input.genre, "Genre filters are only available for All."))
+    .query(async ({ ctx, input }) => {
+      const result = await getListeningAlbumRanking(ctx.prisma, input);
+      return {
+        genres: result.genres,
+        albums: await getAlbumCoverUrls(ctx.prisma, result.albums),
+      };
+    }),
+
   getMostListenedToAlbums: publicProcedure
     .input(z.object({ limit: z.number().int().min(1).max(100) }))
     .query(({ ctx, input }) =>

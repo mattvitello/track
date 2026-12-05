@@ -12,6 +12,7 @@ const MAX_AGE = 24 * 60 * 60 * 1000;
 const PUBLIC_QUERIES = new Set([
   "music.getMostListenedToAlbums",
   "music.getMostListenedToAlbumsByYear",
+  "music.getListeningAlbums",
   "movie.getAllByMinimumRating",
   "movie.getByMinimumRatingAndWatchedYear",
   "cooking.getAll",
