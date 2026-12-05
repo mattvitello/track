@@ -9,6 +9,11 @@ type GenreCorrection = {
 // Reviewed classifications take precedence over source tags for these releases.
 const corrections: GenreCorrection[] = [
   {
+    artist: "Radiohead",
+    albums: ["Kid A"],
+    genre: "rock",
+  },
+  {
     artist: "Elliott Smith",
     albums: [
       "Roman Candle", "Elliott Smith", "Either/Or", "Either/Or: Expanded Edition",

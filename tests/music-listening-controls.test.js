@@ -56,8 +56,8 @@ test('reviewed album genres keep editions together and allow distinct releases',
     sm('Another artist', 'Either/Or', 'folk'),
   ];
   const names = genre => selectListeningAlbums(rows, 'plays', genre).map(a => a.name);
-  assert.deepEqual(names('rock'), ['Either/Or', 'Either/Or: Expanded Edition', 'Figure 8', 'OK Computer']);
+  assert.deepEqual(names('rock'), ['Either/Or', 'Either/Or: Expanded Edition', 'Figure 8', 'Kid A', 'OK Computer']);
   assert.deepEqual(names('folk'), ['Either/Or', 'For Emma, Forever Ago']);
-  assert.deepEqual(names('electronic'), ['22, A Million', 'Honestly, Nevermind', 'Kid A']);
+  assert.deepEqual(names('electronic'), ['22, A Million', 'Honestly, Nevermind']);
   assert.deepEqual(names('hip hop'), ['Her Loss']);
 });
