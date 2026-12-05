@@ -1,12 +1,13 @@
 import { musicGenres, type MusicGenre } from "../../utils/music-genres";
 
-// Map close variants only. A tag like "trap" or "singer-songwriter" does
-// not supply enough evidence to classify an album by itself.
+// Map close variants and clear subgenres to the visible core genres.
+// Broad descriptors such as "singer-songwriter" are ignored.
 export const coreGenreTags: Record<string, MusicGenre> = Object.fromEntries([
   ...musicGenres.map(({ id }) => [id, id] as const),
   ["hip-hop", "hip hop"],
   ["hiphop", "hip hop"],
   ["rap", "hip hop"],
+  ["trap", "hip hop"],
   ["r&b", "r&b & soul"],
   ["rnb", "r&b & soul"],
   ["rhythm and blues", "r&b & soul"],

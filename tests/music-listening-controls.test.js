@@ -33,6 +33,8 @@ test('core genres have a fixed order and only close tag variants contribute', ()
     'Indie rock', 'Hip hop', 'Folk', 'R&B & soul', 'Electronic', 'Rock', 'Pop', 'Shoegaze', 'Jazz', 'Country',
   ]);
   assert.equal(coreGenreTags.soul, 'r&b & soul');
-  assert.equal(coreGenreTags.trap, undefined);
+  assert.equal(musicGenres.some(g => g.id === 'trap'), false);
+  const punkTags = ['trap', 'folk', 'punk'];
+  assert.equal(punkTags.map(tag => coreGenreTags[tag]).find(Boolean), 'hip hop');
   assert.equal(coreGenreTags['singer-songwriter'], undefined);
 });
