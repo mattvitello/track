@@ -252,3 +252,18 @@ Missing or ambiguous matches can leave dates, durations or genres empty.
 Query `music_play_enriched` for per-play metadata. It prefers recording genres
 and falls back to album genres, with source fields and date precision preserved.
 Durations describe recordings and can only estimate total listening time.
+
+Apple's iTunes catalog supplies a primary genre where the artist and album title
+match and Apple results agree. The album's original community tags are retained.
+Existing album corrections take priority. Apple Alternative maps to Rock, with
+specific Shoegaze evidence retained where available. Shoegaze is included in
+both the Shoegaze and Rock filters; the other visible genres do not inherit
+membership from one another.
+
+The daily metadata job includes a bounded Apple lookup batch. For an audit of
+albums that already have genre tags, run `npm run music:metadata -- apple 50`.
+Use `npm run music:metadata -- apple-status` to see coverage. Apple lookups are
+paced below its approximate 20 requests per minute limit. Successful searches
+are saved as they finish, so rerunning the audit resumes from pending albums.
+Unmatched releases, ambiguous results and labels outside the filter vocabulary
+fall back to the original classification.

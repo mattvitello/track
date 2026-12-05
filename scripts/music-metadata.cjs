@@ -4,10 +4,21 @@ require("./register-typescript.cjs");
 const { PrismaClient } = require("@prisma/client");
 const { accountName } = require("../src/server/music/history.ts");
 const { backfillMusicMetadata } = require("../src/server/music/metadata.ts");
+const { auditAppleAlbumGenres, appleAlbumGenreStatus } = require("../src/server/music/apple-album-genres.ts");
 const db = new PrismaClient();
 
 async function main() {
   const source = process.argv[2];
+  if (source === "apple-status") {
+    console.log(JSON.stringify(await appleAlbumGenreStatus(db), null, 2));
+    return;
+  }
+  if (source === "apple") {
+    const limit = Number(process.argv[3] ?? 50);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 5000) throw new Error("Pass an Apple audit limit from 1 to 5000.");
+    console.log(JSON.stringify(await auditAppleAlbumGenres(db, { limit, taggedOnly: !process.argv.includes("--all") })));
+    return;
+  }
   if (source === "status") {
     const account = accountName();
     const coverage = await db.$queryRaw`
@@ -32,7 +43,7 @@ async function main() {
     console.log(JSON.stringify({ coverage: coverage[0], queue: queue[0] }, null, 2));
     return;
   }
-  if (!["lastfm", "musicbrainz"].includes(source)) throw new Error("Pass lastfm, musicbrainz, or status.");
+  if (!["lastfm", "musicbrainz"].includes(source)) throw new Error("Pass lastfm, musicbrainz, apple, apple-status, or status.");
   const limit = process.argv[3] === undefined ? Infinity : Number(process.argv[3]);
   if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 2)) {
     throw new Error("Pass a batch limit of at least two, or omit it for the full backfill.");
@@ -41,7 +52,7 @@ async function main() {
 }
 
 main().catch(error => {
-  const message = error instanceof Error && /^(musicbrainz|lastfm|MusicBrainz|Last\.fm|LASTFM_API_KEY|Pass )/.test(error.message)
+  const message = error instanceof Error && /^(Apple catalog|musicbrainz|lastfm|MusicBrainz|Last\.fm|LASTFM_API_KEY|Pass )/.test(error.message)
     ? error.message : "Metadata backfill interrupted. Run it again to resume saved work.";
   const code = typeof error?.code === "string" && /^[A-Z0-9]+$/.test(error.code) ? error.code : undefined;
   const sqlState = typeof error?.meta?.code === "string" && /^[A-Z0-9]+$/.test(error.meta.code) ? error.meta.code : undefined;

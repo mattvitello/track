@@ -70,6 +70,28 @@ const reviewedGenres = new Map(corrections.flatMap(({ artist, albums, genre }) =
   albums.map(album => [albumIdentity(artist, album), genre] as const),
 ));
 
-export function albumGenre(artist: string, album: string, inferred: MusicGenre | null) {
-  return reviewedGenres.get(albumIdentity(artist, album)) ?? inferred;
+const appleGenres = new Map<string, MusicGenre>([
+  ["alternative", "rock"], ["rock", "rock"], ["alternative rock", "rock"],
+  ["hard rock", "rock"], ["indie rock", "rock"], ["hip-hop/rap", "hip hop"],
+  ["hip hop", "hip hop"], ["folk", "folk"], ["traditional folk", "folk"],
+  ["r&b/soul", "r&b & soul"], ["soul", "r&b & soul"], ["electronic", "electronic"],
+  ["electronica", "electronic"], ["dance", "electronic"], ["pop", "pop"],
+  ["shoegaze", "shoegaze"], ["jazz", "jazz"], ["country", "country"],
+]);
+
+export function albumGenre(
+  artist: string,
+  album: string,
+  inferred: MusicGenre | null,
+  appleGenre?: string | null,
+) {
+  const reviewed = reviewedGenres.get(albumIdentity(artist, album));
+  if (reviewed) return reviewed;
+  const primary = appleGenres.get(appleGenre?.trim().toLowerCase() ?? "");
+  if (primary === "rock" && inferred === "shoegaze") return "shoegaze";
+  return primary ?? inferred;
+}
+
+export function matchesAlbumGenre(primary: MusicGenre | null, filter: MusicGenre) {
+  return primary === filter || (primary === "shoegaze" && filter === "rock");
 }

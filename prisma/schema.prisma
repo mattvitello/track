@@ -104,3 +104,14 @@ model music_metadata {
   sources      Json
   checked_at   DateTime @default(now())
 }
+
+model music_album_catalog_genre {
+  artist_key     String
+  album_name_key String
+  apple_id       String?
+  apple_genre    String?
+  status         String
+  checked_at     DateTime @default(now())
+
+  @@id([artist_key, album_name_key])
+}

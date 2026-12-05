@@ -3,7 +3,7 @@ import { cachedQuery } from "../query-cache";
 import { getStoredAlbumChart } from "./charts";
 import { accountName } from "./history";
 import { coreGenreTags } from "./core-genres";
-import { albumGenre, albumIdentity } from "./album-genres";
+import { albumGenre, albumIdentity, matchesAlbumGenre } from "./album-genres";
 import type { MusicGenre } from "../../utils/music-genres";
 
 const LIMIT = 24;
@@ -16,6 +16,7 @@ type ListeningAlbum = {
   matchedPlays: number;
   listeningMs: number | null;
   genre: MusicGenre | null;
+  appleGenre?: string | null;
 };
 
 function lastFmAlbumUrl(artist: string, name: string) {
@@ -83,8 +84,10 @@ async function loadListeningAlbums(db: PrismaClient, year?: number) {
       ORDER BY artist_key, album_name_key, level
     )
     SELECT totals.artist, totals.name, totals.plays, totals."matchedPlays", totals."listeningMs",
-           primary_genres.genre
-    FROM totals LEFT JOIN primary_genres USING (artist_key, album_name_key)
+           primary_genres.genre, catalog.apple_genre AS "appleGenre"
+    FROM totals
+    LEFT JOIN primary_genres USING (artist_key, album_name_key)
+    LEFT JOIN music_album_catalog_genre catalog USING (artist_key, album_name_key)
   `);
   return rows;
 }
@@ -95,7 +98,7 @@ export function selectListeningAlbums(
   genre?: MusicGenre,
 ) {
   return rows
-    .filter(row => !genre || albumGenre(row.artist, row.name, row.genre) === genre)
+    .filter(row => !genre || matchesAlbumGenre(albumGenre(row.artist, row.name, row.genre, row.appleGenre), genre))
     .sort((a, b) =>
       (order === "time" ? (b.listeningMs ?? -1) - (a.listeningMs ?? -1) : 0) ||
       b.plays - a.plays || a.artist.localeCompare(b.artist) || a.name.localeCompare(b.name))
@@ -107,7 +110,7 @@ export async function getListeningAlbumRanking(
   { year, order, genre }: { year?: number; order: "plays" | "time"; genre?: MusicGenre },
 ) {
   const [rows, chart] = await Promise.all([
-    cachedQuery(`music:listening-data:${year ?? "all"}`, () => loadListeningAlbums(db, year), CACHE_MS),
+    cachedQuery(`music:listening-catalog:${year ?? "all"}`, () => loadListeningAlbums(db, year), CACHE_MS),
     getStoredAlbumChart(db, 100, year),
   ]);
   const chartByName = new Map(chart?.map(album => [albumIdentity(album.artist, album.name), album]));

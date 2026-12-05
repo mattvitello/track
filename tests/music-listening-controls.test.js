@@ -61,3 +61,27 @@ test('reviewed album genres keep editions together and allow distinct releases',
   assert.deepEqual(names('electronic'), ['22, A Million', 'Honestly, Nevermind']);
   assert.deepEqual(names('hip hop'), ['Her Loss']);
 });
+
+test('Apple supplies a primary genre while shoegaze is included in both rock filters', () => {
+  const { albumGenre } = require('../src/server/music/album-genres.ts');
+  assert.equal(albumGenre('Young Thug', 'PUNK', 'folk', 'Hip-Hop/Rap'), 'hip hop');
+  assert.equal(albumGenre('Radiohead', 'Kid A', 'electronic', 'Alternative'), 'rock');
+  assert.equal(albumGenre('Artist', 'Album', 'folk', 'Music'), 'folk');
+  assert.equal(albumGenre('Artist', 'Album', 'shoegaze', 'Alternative'), 'shoegaze');
+  assert.equal(albumGenre('Artist', 'Album', 'shoegaze', 'Jazz'), 'jazz');
+  const rows = [album('Shoegaze album', 12, 100, 'shoegaze'), album('Rock album', 8, 100, 'rock')];
+  assert.deepEqual(selectListeningAlbums(rows, 'plays', 'rock').map(a => a.name), ['Shoegaze album', 'Rock album']);
+  assert.deepEqual(selectListeningAlbums(rows, 'plays', 'shoegaze').map(a => a.name), ['Shoegaze album']);
+});
+
+test('Apple matches the artist and title and leaves conflicting genres ambiguous', () => {
+  const { matchAppleAlbum } = require('../src/server/music/apple-album-genres.ts');
+  const exact = { wrapperType: 'collection', collectionType: 'Album', collectionId: 1, artistName: 'Radiohead', collectionName: 'Kid A', primaryGenreName: 'Alternative' };
+  const deluxe = { ...exact, collectionId: 2, collectionName: 'Kid A (Deluxe)', primaryGenreName: 'Electronic' };
+  const wrongArtist = { ...exact, collectionId: 3, artistName: 'Other', primaryGenreName: 'Jazz' };
+  assert.deepEqual(matchAppleAlbum({ results: [deluxe, wrongArtist, exact] }, 'Radiohead', 'kid a'),
+    { status: 'matched', apple_id: '1', apple_genre: 'Alternative' });
+  assert.equal(matchAppleAlbum({ results: [wrongArtist, deluxe] }, 'Radiohead', 'Kid A').status, 'unmatched');
+  assert.equal(matchAppleAlbum({ results: [exact, { ...exact, primaryGenreName: 'Electronic' }] }, 'Radiohead', 'Kid A').status, 'ambiguous');
+  assert.throws(() => matchAppleAlbum({ error: 'unavailable' }, 'Radiohead', 'Kid A'));
+});
