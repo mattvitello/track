@@ -49,7 +49,7 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-l border-transparent pl-3 sm:gap-x-8" role="group" aria-label="Listening period">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:gap-x-8" role="group" aria-label="Listening period">
           {supportedYears.map(year => (
             <button key={year} type="button"
               className="py-1 hover:bg-highlight"
