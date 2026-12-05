@@ -22,7 +22,7 @@ export const AlbumView = (props: Album & {
       : "/empty-poster.png";
 
   return (
-    <div key={album.url} className="group relative col-span-4 sm:col-span-3"
+    <div key={album.url} className="relative col-span-4 sm:col-span-3"
       onContextMenu={props.onEditGenres && ((event) => {
         event.preventDefault();
         props.onEditGenres?.();
@@ -46,7 +46,7 @@ export const AlbumView = (props: Album & {
       </Link>
       {props.onEditGenres && (
         <button type="button" aria-label={`Edit genres for ${album.name}`} title="Edit genres"
-          className="absolute right-1 top-1 rounded-full bg-white/90 px-2 py-0.5 text-sm leading-5 text-neutral-800 shadow-sm [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus:opacity-100"
+          className="absolute right-1 top-1 rounded-full bg-white/90 px-2 py-0.5 text-sm leading-5 text-neutral-800 shadow-sm [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 focus-visible:opacity-100"
           onClick={props.onEditGenres}>
           <span aria-hidden="true">⋯</span>
         </button>
