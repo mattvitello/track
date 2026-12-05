@@ -14,12 +14,12 @@ const corrections: GenreCorrection[] = [
       "Roman Candle", "Elliott Smith", "Either/Or", "Either/Or: Expanded Edition",
       "XO", "Figure 8", "From a Basement on the Hill", "New Moon",
     ],
-    genre: "indie rock",
+    genre: "rock",
   },
   {
     artist: "Alex G",
     albums: ["House of Sugar", "RACE"],
-    genre: "indie rock",
+    genre: "rock",
   },
   {
     artist: "Songs: Ohia",
@@ -40,6 +40,16 @@ const corrections: GenreCorrection[] = [
     artist: "Drake",
     albums: ["Honestly, Nevermind"],
     genre: "electronic",
+  },
+  {
+    artist: "Bon Iver",
+    albums: ["22, a Million"],
+    genre: "electronic",
+  },
+  {
+    artist: "Bon Iver",
+    albums: ["SABLE, - EP"],
+    genre: "folk",
   },
   {
     artist: "Drake",
