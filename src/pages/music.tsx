@@ -83,7 +83,7 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
         </fieldset>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by genre">
+      <div className="relative -left-0.5 mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by genre">
         <button type="button" className={chip} aria-pressed={genre === undefined} onClick={() => setGenre(undefined)}>All genres</button>
         {musicGenres.map(({ id, label }) => (
           <button key={id} type="button" className={chip} aria-pressed={genre === id} onClick={() => setGenre(genre === id ? undefined : id)}>
