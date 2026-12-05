@@ -60,8 +60,8 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
             </button>
           ))}
         </div>
-        {/* Offset the wrapped toggle by the chip outset plus the toggle's inner padding. */}
-        <fieldset className="relative -left-1 -mr-1 inline-flex shrink-0 gap-0.5 rounded-full bg-neutral-100 p-0.5">
+        {/* The negative margin keeps the toggle flush right on a shared row. */}
+        <fieldset className="relative -left-0.5 -mr-0.5 inline-flex shrink-0 gap-0.5 rounded-full bg-neutral-100 p-0.5">
           <legend className="sr-only">Rank albums by</legend>
           {([
             { value: "plays", label: "Plays" },
