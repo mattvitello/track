@@ -48,7 +48,7 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+      <div className="flex flex-col gap-y-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-5">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:gap-x-8" role="group" aria-label="Listening period">
           {supportedYears.map(year => (
             <button key={year} type="button"
@@ -60,8 +60,7 @@ const MusicPage: NextPage<CatalogPageProps> = ({ initialYear }) => {
             </button>
           ))}
         </div>
-        {/* The negative margin keeps the toggle flush right on a shared row. */}
-        <fieldset className="relative -left-0.5 -mr-0.5 inline-flex shrink-0 gap-0.5 rounded-full bg-neutral-100 p-0.5">
+        <fieldset className="order-first inline-flex shrink-0 gap-0.5 self-end rounded-full bg-neutral-100 p-0.5 sm:order-none sm:self-auto">
           <legend className="sr-only">Rank albums by</legend>
           {([
             { value: "plays", label: "Plays" },
