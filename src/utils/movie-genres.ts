@@ -1,6 +1,6 @@
 export const movieGenres = [
-  "drama", "horror", "science fiction", "romance", "comedy", "thriller",
-  "documentary", "action", "animation", "fantasy", "mystery",
+  "drama", "science fiction", "horror", "thriller", "documentary", "action",
+  "comedy", "animation",
 ] as const;
 
 export type MovieGenre = (typeof movieGenres)[number];

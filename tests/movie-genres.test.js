@@ -19,7 +19,12 @@ test('Letterboxd genres produce one core classification independent of link orde
   assert.equal(parseLetterboxdGenres(genreTag('war') + genreTag('action')).primary, 'action');
   assert.equal(parseLetterboxdGenres(genreTag('western') + genreTag('adventure') + drama).primary, 'drama');
   assert.equal(parseLetterboxdGenres(genreTag('adventure')).primary, 'action');
-  assert.equal(parseLetterboxdGenres(genreTag('adventure') + genreTag('fantasy')).primary, 'fantasy');
+  assert.equal(parseLetterboxdGenres(genreTag('adventure') + genreTag('fantasy') + genreTag('action')).primary, 'action');
+  assert.equal(parseLetterboxdGenres(genreTag('romance') + drama).primary, 'drama');
+  assert.equal(parseLetterboxdGenres(genreTag('mystery')).primary, 'thriller');
+  assert.equal(parseLetterboxdGenres(genreTag('comedy') + drama).primary, 'drama');
+  assert.equal(parseLetterboxdGenres(genreTag('comedy') + drama, 'official-competition').primary, 'comedy');
+  assert.equal(parseLetterboxdGenres(drama + genreTag('fantasy'), 'donnie-darko').primary, 'science fiction');
   assert.equal(parseLetterboxdGenres(genreTag('crime') + drama).primary, 'drama');
   assert.equal(parseLetterboxdGenres(genreTag('crime')).primary, 'thriller');
   assert.equal(parseLetterboxdGenres(genreTag('history')).primary, 'drama');

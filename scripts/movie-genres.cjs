@@ -10,11 +10,11 @@ async function main() {
   if (process.argv.includes("--reclassify")) {
     const films = await db.movie.findMany({
       where: { genres_checked_at: { not: null } },
-      select: { id: true, catalog_genres: true, catalog_primary_genre: true },
+      select: { id: true, catalog_genres: true, catalog_primary_genre: true, letterboxd_id: true },
     });
     let changed = 0;
     for (const film of films) {
-      const primary = primaryMovieGenre(film.catalog_genres);
+      const primary = primaryMovieGenre(film.catalog_genres, film.letterboxd_id);
       if (primary === film.catalog_primary_genre) continue;
       const result = await db.movie.updateMany({
         where: { id: film.id, catalog_primary_genre: film.catalog_primary_genre },
