@@ -6,12 +6,12 @@
  * TL;DR - This is where all the tRPC server stuff is created and plugged in. The pieces you will
  * need to use are documented accordingly near the end.
  */
-import { isIP } from "node:net";
 import { TRPCError, initTRPC } from "@trpc/server";
 import { type CreateNextContextOptions } from "@trpc/server/adapters/next";
 import superjson from "superjson";
 import { ZodError } from "zod";
 import { prisma } from "~/server/db";
+import { normalizeIp, vercelClientIp } from "~/server/client-ip";
 
 /**
  * 1. CONTEXT
@@ -38,15 +38,6 @@ const createInnerTRPCContext = (_opts: CreateContextOptions) => {
   };
 };
 
-function normalizeIp(value?: string | string[]) {
-  if (typeof value !== "string") return null;
-  const ip = value.trim().toLowerCase().replace(/^::ffff:/, "");
-  if (ip === "::1") return "127.0.0.1";
-  const version = ip.includes("%") ? 0 : isIP(ip);
-  if (version === 6) return new URL(`http://[${ip}]/`).hostname.slice(1, -1);
-  return version === 4 ? ip : null;
-}
-
 /**
  * This is the actual context you will use in your router. It will be used to process every request
  * that goes through your tRPC endpoint.
@@ -57,10 +48,9 @@ export const createTRPCContext = (opts: CreateNextContextOptions) => {
   const zapierAccessToken = opts.req.headers[`${process.env.ZAPIER_ACCESS_TOKEN_HEADER}`] as string;
   const isAuthorizedWithZapier = (zapierAccessToken === process.env.ZAPIER_ACCESS_TOKEN);
   
-  // Vercel supplies the client IP. Outside Vercel use the direct connection.
-  const clientIp = normalizeIp(process.env.VERCEL === "1"
-    ? opts.req.headers["x-vercel-forwarded-for"]
-    : opts.req.socket.remoteAddress);
+  const clientIp = process.env.VERCEL === "1"
+    ? vercelClientIp(opts.req.headers)
+    : normalizeIp(opts.req.socket.remoteAddress);
   const allowedIps = process.env.ALLOWED_IPS?.split(",").map(normalizeIp) ?? [];
   const isAllowedIp = clientIp !== null && allowedIps.includes(clientIp);
 
