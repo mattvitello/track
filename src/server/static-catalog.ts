@@ -3,7 +3,7 @@ import superjson from "superjson";
 import { appRouter } from "~/server/api/root";
 import { prisma } from "~/server/db";
 import { invalidateQueries } from "~/server/query-cache";
-import { CATALOG_REFRESH_SECONDS, type Catalog } from "~/utils/catalog";
+import { CATALOG_REFRESH_SECONDS, DEFAULT_MUSIC_ORDER, type Catalog } from "~/utils/catalog";
 
 export async function getStaticCatalogProps(catalog: Catalog) {
   const initialYear = new Date().getFullYear();
@@ -23,8 +23,8 @@ export async function getStaticCatalogProps(catalog: Catalog) {
     // On-demand regeneration must read the latest write, even in a warm process.
     invalidateQueries(catalog === "movies" ? "movie:" : `${catalog}:`);
     if (catalog === "music") {
-      await helpers.music.getMostListenedToAlbumsByYear.fetch({
-        limit: 24,
+      await helpers.music.getAlbumRanking.fetch({
+        order: DEFAULT_MUSIC_ORDER,
         year: initialYear,
       });
     } else if (catalog === "movies") {

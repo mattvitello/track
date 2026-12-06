@@ -1,5 +1,5 @@
 import { getStaticCatalogProps } from "~/server/static-catalog";
-import { getCatalogYears, type CatalogPageProps } from "~/utils/catalog";
+import { DEFAULT_MUSIC_ORDER, getCatalogYears, type CatalogPageProps } from "~/utils/catalog";
 import { useState, type ReactElement } from "react";
 import { PageLayout } from "~/components/layout";
 import { LoadingPage } from "~/components/loading";
@@ -23,8 +23,8 @@ function AlbumRankingToggle({ name, order, onChange }: {
     <fieldset className="inline-flex gap-0.5 rounded-full bg-neutral-100 p-0.5">
       <legend className="sr-only">Rank albums by</legend>
       {([
-        { value: "plays", label: "Plays" },
         { value: "time", label: "Hours" },
+        { value: "plays", label: "Plays" },
       ] as const).map(({ value, label }) => (
         <label key={value} className="cursor-pointer">
           <input
@@ -47,7 +47,7 @@ function AlbumRankingToggle({ name, order, onChange }: {
 const MusicPage = ({ initialYear }: CatalogPageProps) => {
   const supportedYears = getCatalogYears(2022, initialYear);
   const [selectedYear, setSelectedYear] = useState<Period>(initialYear);
-  const [order, setOrder] = useState<Order>("plays");
+  const [order, setOrder] = useState<Order>(DEFAULT_MUSIC_ORDER);
   const [genre, setGenre] = useState<MusicGenre>();
   const [editedAlbum, setEditedAlbum] = useState<{ artist: string; name: string }>();
   const [genreRevision, setGenreRevision] = useState<string>();
