@@ -260,7 +260,17 @@ specific Shoegaze evidence retained where available. Shoegaze is included in
 both the Shoegaze and Rock filters; the other visible genres do not inherit
 membership from one another.
 
-The daily metadata job includes a bounded Apple lookup batch. For an audit of
+The daily metadata job checks Apple for album genres and fills missing track
+durations from verified releases. It prioritizes recently played albums and
+requires a unique track match on the same release, preserving existing durations.
+On the Mac that has the Music library, run
+`node scripts/music-local-durations.cjs --apply` for exact local matches,
+including tracks with a blank album field. Omit `--apply` to preview the count.
+Schedule this command in the signed-in macOS user session after the daily sync
+if the Mac should contribute durations automatically. The hosted job uses the
+public catalog.
+
+For an audit of
 albums that already have genre tags, run `npm run music:metadata -- apple 50`.
 Use `npm run music:metadata -- apple-status` to see coverage. Apple lookups are
 paced below its approximate 20 requests per minute limit. Successful searches

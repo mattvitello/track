@@ -2,8 +2,8 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { prisma } from "~/server/db";
 import { isMusicCronAuthorized } from "~/server/music/cron-auth";
 import { backfillMusicMetadata, MetadataPaused } from "~/server/music/metadata";
-
 import { auditAppleAlbumGenres } from "~/server/music/apple-album-genres";
+import { invalidateQueries } from "~/server/query-cache";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader("Cache-Control", "private, no-store");
@@ -26,11 +26,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   }
   try {
-    const result = await auditAppleAlbumGenres(prisma, { limit: 10, taggedOnly: false, deadline: started + 52000 });
+    const result = await auditAppleAlbumGenres(prisma, {
+      limit: 10, taggedOnly: false, durations: true, deadline: started + 52000,
+    });
     results.push({ source: "apple", ...result });
   } catch {
     console.error("Music metadata refresh failed for Apple catalog");
     results.push({ source: "apple", pending: true });
   }
+  invalidateQueries("music:");
   return res.status(200).json(results);
 }

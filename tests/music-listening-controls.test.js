@@ -91,6 +91,20 @@ test('Apple matches the artist and title and leaves conflicting genres ambiguous
   assert.equal(matchAppleAlbum({ results: [wrongArtist, deluxe] }, 'Radiohead', 'Kid A').status, 'unmatched');
   assert.equal(matchAppleAlbum({ results: [exact, { ...exact, primaryGenreName: 'Electronic' }] }, 'Radiohead', 'Kid A').status, 'ambiguous');
   assert.throws(() => matchAppleAlbum({ error: 'unavailable' }, 'Radiohead', 'Kid A'));
+  assert.equal(matchAppleAlbum({ results: [{ ...exact, artistName: 'Artist B & Artist A' }] },
+    'Artist A & Artist B', 'kid a').status, 'matched');
+});
+
+test('Apple durations require a unique track on the verified release', () => {
+  const { matchAppleTrackDuration } = require('../src/server/music/apple-album-genres.ts');
+  const track = { wrapperType: 'track', collectionId: 1, trackName: 'Song', trackTimeMillis: 210000 };
+  const deluxe = { ...track, collectionId: 2, trackTimeMillis: 240000 };
+  const live = { ...track, trackName: 'Song (Live)', trackTimeMillis: 260000 };
+  assert.equal(matchAppleTrackDuration([track, deluxe, live], '1', 'Song'), 210000);
+  assert.equal(matchAppleTrackDuration([track], '1', 'Song (Remastered)'), 210000);
+  assert.equal(matchAppleTrackDuration([track, deluxe], '1', 'Song (Live)'), null);
+  assert.equal(matchAppleTrackDuration([track, { ...track, trackTimeMillis: 220000 }], '1', 'Song'), null);
+  assert.equal(matchAppleTrackDuration([deluxe], '1', 'Song'), null);
 });
 
 test('manual album genres replace automatic primary and subgenre tags', () => {

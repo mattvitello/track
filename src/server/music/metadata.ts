@@ -219,14 +219,15 @@ export async function backfillMusicMetadata(
                     ${candidate.mbid ?? entry?.id ?? null}, ${duration}, ${releaseDate}, ${genres}::text[], ${sources}::jsonb)
             ON CONFLICT (id) DO UPDATE SET
               mbid = COALESCE(music_metadata.mbid, EXCLUDED.mbid),
-              duration_ms = CASE WHEN music_metadata.sources->>'duration' = 'musicbrainz'
+              duration_ms = CASE WHEN music_metadata.sources->>'duration' IN ('musicbrainz', 'apple', 'local apple music')
                 THEN music_metadata.duration_ms ELSE COALESCE(EXCLUDED.duration_ms, music_metadata.duration_ms) END,
               release_date = COALESCE(EXCLUDED.release_date, music_metadata.release_date),
               genres = CASE WHEN music_metadata.sources->>'genres' = 'lastfm' OR cardinality(EXCLUDED.genres) = 0
                 THEN music_metadata.genres ELSE EXCLUDED.genres END,
               sources = music_metadata.sources || (
                 EXCLUDED.sources
-                - CASE WHEN music_metadata.sources->>'duration' = 'musicbrainz' THEN 'duration' ELSE '' END
+                - CASE WHEN music_metadata.sources->>'duration' IN ('musicbrainz', 'apple', 'local apple music')
+                    THEN 'duration' ELSE '' END
                 - CASE WHEN music_metadata.sources->>'genres' = 'lastfm' THEN 'genres' ELSE '' END
               ),
               checked_at = CURRENT_TIMESTAMP

@@ -81,7 +81,9 @@ const appleGenres = new Map<string, MusicGenre>([
   ["hard rock", "rock"], ["indie rock", "rock"], ["hip-hop/rap", "hip hop"],
   ["hip hop", "hip hop"], ["folk", "folk"], ["traditional folk", "folk"],
   ["r&b/soul", "r&b & soul"], ["soul", "r&b & soul"], ["electronic", "electronic"],
-  ["electronica", "electronic"], ["dance", "electronic"], ["pop", "pop"],
+  ["electronica", "electronic"], ["dance", "electronic"], ["house", "electronic"], ["techno", "electronic"],
+  ["pop", "pop"], ["indie pop", "pop"], ["alternative rap", "hip hop"], ["rap", "hip hop"],
+  ["punk", "rock"], ["alternative folk", "folk"],
   ["shoegaze", "shoegaze"], ["jazz", "jazz"], ["country", "country"],
 ]);
 
