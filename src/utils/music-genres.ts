@@ -9,6 +9,7 @@ export const musicGenres = [
   { id: "country", label: "Country" },
   { id: "reggae", label: "Reggae" },
   { id: "classical", label: "Classical" },
+  { id: "soundtrack", label: "Soundtrack" },
   { id: "shoegaze", label: "Shoegaze" },
 ] as const;
 

@@ -30,7 +30,7 @@ test('genre filtering happens before capping an album ranking at 24', () => {
 
 test('core genres have a fixed order and only close tag variants contribute', () => {
   assert.deepEqual(musicGenres.map(g => g.label), [
-    'Rock', 'Hip hop', 'Folk', 'R&B & soul', 'Electronic', 'Pop', 'Jazz', 'Country', 'Reggae', 'Classical', 'Shoegaze',
+    'Rock', 'Hip hop', 'Folk', 'R&B & soul', 'Electronic', 'Pop', 'Jazz', 'Country', 'Reggae', 'Classical', 'Soundtrack', 'Shoegaze',
   ]);
   assert.equal(coreGenreTags.soul, 'r&b & soul');
   assert.equal(coreGenreTags['indie rock'], 'rock');
@@ -43,6 +43,20 @@ test('core genres have a fixed order and only close tag variants contribute', ()
   assert.equal(coreGenreTags['modern classical'], 'classical');
   assert.equal(coreGenreTags.reggaeton, undefined);
   assert.equal(coreGenreTags['baroque pop'], undefined);
+});
+
+test('soundtrack filters include original scores and albums with a separate primary style', () => {
+  const { automaticAlbumGenres } = require('../src/server/music/album-genres.ts');
+  const classify = automaticAlbumGenres;
+  assert.deepEqual(classify('Emile Mosseri', 'Kajillionaire (Original Motion Picture Soundtrack)', 'classical'),
+    { primary: 'soundtrack', additional: [] });
+  assert.deepEqual(classify('Curtis Mayfield', 'Superfly (Soundtrack from the Motion Picture)', null, 'Soundtrack'),
+    { primary: 'r&b & soul', additional: ['soundtrack'] });
+  assert.deepEqual(classify('Swans', 'Soundtracks for the Blind', 'rock'), { primary: 'rock', additional: [] });
+  assert.deepEqual(classify('Sound Effects Library', 'Footsteps - Winter (Sound Effects)', null, 'Soundtrack'),
+    { primary: null, additional: [] });
+  assert.equal(classify('Mariachi de la Ciudad de Mexico', 'Sabes una Cosa... Gracias Mamá', null, 'Música Mexicana').primary, 'folk');
+  assert.equal(classify('Artist', 'Record', null, 'Mariachi').primary, 'folk');
 });
 
 test('reviewed album genres keep editions together and allow distinct releases', () => {

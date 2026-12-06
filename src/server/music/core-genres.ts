@@ -31,5 +31,6 @@ export const coreGenreTags: Record<string, MusicGenre> = Object.fromEntries([
   ["contemporary classical", "classical"],
   ["neoclassical", "classical"],
   ["baroque", "classical"],
+  ["mariachi", "folk"],
   ["shoe gaze", "shoegaze"],
 ] as const);
