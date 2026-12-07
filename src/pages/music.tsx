@@ -1,5 +1,5 @@
 import { getStaticCatalogProps } from "~/server/static-catalog";
-import { DEFAULT_MUSIC_ORDER, getCatalogYears, type CatalogPageProps } from "~/utils/catalog";
+import { ALL_MUSIC_ALBUM_LIMIT, DEFAULT_MUSIC_ORDER, YEARLY_MUSIC_ALBUM_LIMIT, getCatalogYears, type CatalogPageProps } from "~/utils/catalog";
 import { useState, type ReactElement } from "react";
 import { PageLayout } from "~/components/layout";
 import { LoadingPage } from "~/components/loading";
@@ -56,11 +56,11 @@ const MusicPage = ({ initialYear }: CatalogPageProps) => {
   const useHistory = order === "time" || genre !== undefined;
 
   const yearly = api.music.getMostListenedToAlbumsByYear.useQuery(
-    { year: all ? initialYear : selectedYear, limit: 24 },
+    { year: all ? initialYear : selectedYear, limit: YEARLY_MUSIC_ALBUM_LIMIT },
     { enabled: !all && !useHistory },
   );
   const allTime = api.music.getMostListenedToAlbums.useQuery(
-    { limit: 24 },
+    { limit: ALL_MUSIC_ALBUM_LIMIT },
     { enabled: all && !useHistory },
   );
   const history = api.music.getAlbumRanking.useQuery(
@@ -113,7 +113,10 @@ const MusicPage = ({ initialYear }: CatalogPageProps) => {
       ) : albums.length === 0 ? (
         <p className="py-12 text-sm text-neutral-600" role="status">No albums match this selection.</p>
       ) : (
-        <div className="container:none grid grid-cols-12 gap-y-12 gap-x-4 pt-9 pb-12">
+        <div className={`container:none grid grid-cols-12 gap-y-12 gap-x-4 pt-9 pb-12 ${all
+          ? "[&>*:nth-child(n+31)]:hidden sm:[&>*:nth-child(n+31)]:block"
+          : "[&>*:nth-child(n+19)]:hidden sm:[&>*:nth-child(n+19)]:block"
+        }`}>
           {albums.map(album => (
             <AlbumView {...album} key={album.url}
               onEditGenres={permission?.isAllowed ? () => setEditedAlbum({ artist: album.artist, name: album.name }) : undefined}

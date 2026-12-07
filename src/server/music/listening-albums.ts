@@ -6,7 +6,7 @@ import { coreGenreTags } from "./core-genres";
 import { automaticAlbumGenres, albumIdentity, type AlbumGenres } from "./album-genres";
 import type { MusicGenre } from "../../utils/music-genres";
 
-const LIMIT = 24;
+import { ALL_MUSIC_ALBUM_LIMIT, YEARLY_MUSIC_ALBUM_LIMIT } from "../../utils/catalog";
 const CACHE_MS = 15 * 60 * 1000;
 
 type ListeningAlbum = {
@@ -124,6 +124,7 @@ export function selectListeningAlbums(
   order: "plays" | "time",
   genre?: MusicGenre,
   overrides?: ReadonlyMap<string, AlbumGenres>,
+  limit = YEARLY_MUSIC_ALBUM_LIMIT,
 ) {
   return rows
     .filter(row => {
@@ -135,7 +136,7 @@ export function selectListeningAlbums(
     .sort((a, b) =>
       (order === "time" ? (b.listeningMs ?? -1) - (a.listeningMs ?? -1) : 0) ||
       b.plays - a.plays || a.artist.localeCompare(b.artist) || a.name.localeCompare(b.name))
-    .slice(0, LIMIT);
+    .slice(0, limit);
 }
 
 export async function getListeningAlbumRanking(
@@ -149,7 +150,8 @@ export async function getListeningAlbumRanking(
   ]);
   const chartByName = new Map(chart?.map(album => [albumIdentity(album.artist, album.name), album]));
   const overrides = new Map(manual.map(row => [albumIdentity(row.artist_key, row.album_name_key), readOverride(row)]));
-  return selectListeningAlbums(rows, order, genre, overrides).map(album => {
+  const limit = year === undefined ? ALL_MUSIC_ALBUM_LIMIT : YEARLY_MUSIC_ALBUM_LIMIT;
+  return selectListeningAlbums(rows, order, genre, overrides, limit).map(album => {
     const canonical = chartByName.get(albumIdentity(album.artist, album.name));
     return {
       artist: canonical?.artist ?? album.artist,
