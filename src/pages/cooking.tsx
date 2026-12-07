@@ -391,7 +391,7 @@ const CookingByStarRating = (props: {
   const { entries, rating, onEntryClick } = props;
 
   return (
-    <div className="container:none grid grid-cols-12 gap-y-1 gap-x-4 overflow-y-scroll max-w-4xl">
+    <div className="container:none grid grid-cols-12 gap-y-1 gap-x-4 max-w-4xl">
       <h2 className="col-span-12 text-xl md:text-2xl opacity-80 mb-4" aria-label={`${rating} ${rating === 1 ? "star" : "stars"}`}>
         <span aria-hidden="true"><StarRating rating={rating} /></span>
       </h2>
