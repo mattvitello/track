@@ -13,7 +13,7 @@ type Order = "plays" | "time";
 type Period = number | "All";
 
 const MIN_ALBUM_PLAYS = 10;
-const MIN_ALBUM_LISTENING_MS = 3_600_000;
+const MIN_ALBUM_LISTENING_MS = 30 * 60 * 1000;
 
 const chip = "min-h-8 rounded-full border border-neutral-200 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100 aria-pressed:border-neutral-300 aria-pressed:bg-neutral-200 aria-pressed:text-neutral-800";
 
