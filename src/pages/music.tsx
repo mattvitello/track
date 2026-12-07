@@ -1,6 +1,6 @@
 import { getStaticCatalogProps } from "~/server/static-catalog";
 import { ALL_MUSIC_ALBUM_LIMIT, DEFAULT_MUSIC_ORDER, YEARLY_MUSIC_ALBUM_LIMIT, getCatalogYears, type CatalogPageProps } from "~/utils/catalog";
-import { useState, type ReactElement } from "react";
+import { useState, type ComponentProps, type ReactElement } from "react";
 import { PageLayout } from "~/components/layout";
 import { LoadingPage } from "~/components/loading";
 import { AlbumGenreEditor } from "~/components/album-genre-editor";
@@ -11,6 +11,9 @@ import { musicGenres, type MusicGenre } from "~/utils/music-genres";
 
 type Order = "plays" | "time";
 type Period = number | "All";
+
+const MIN_ALBUM_PLAYS = 10;
+const MIN_ALBUM_LISTENING_MS = 3_600_000;
 
 const chip = "min-h-8 rounded-full border border-neutral-200 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100 aria-pressed:border-neutral-300 aria-pressed:bg-neutral-200 aria-pressed:text-neutral-800";
 
@@ -70,12 +73,17 @@ const MusicPage = ({ initialYear }: CatalogPageProps) => {
 
   const chart = all ? allTime : yearly;
   const historyAlbums = Array.isArray(history.data) ? history.data : undefined;
-  const albums = useHistory
+  const rankedAlbums: ComponentProps<typeof AlbumView>[] | undefined = useHistory
     ? historyAlbums?.map(album => ({
       ...album,
       listening: order === "time" ? { milliseconds: album.listeningMs, matchedPlays: album.matchedPlays } : undefined,
     }))
     : chart.data?.map(album => ({ ...album, listening: undefined }));
+  const albums = rankedAlbums?.filter(album =>
+    order === "time"
+      ? (album.listening?.milliseconds ?? 0) >= MIN_ALBUM_LISTENING_MS
+      : Number(album.playcount) >= MIN_ALBUM_PLAYS,
+  );
   const active = useHistory ? history : chart;
   const loading = active.isFetching || active.isInitialLoading;
   const retry = () => void active.refetch();
